@@ -1,0 +1,750 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en" class="transparent alicloud back-to-top new_default">
+<link rel="stylesheet" href="//g.alicdn.com/aliyun-help/help-portal-fe/0.12.39/css/index.css" />
+<head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8"/>
+<meta name="spm-id" content="a2c63">
+<meta name="data-spm" content="a2c63" />
+<meta name="aplus-core" content="aplus.js">
+<meta name="aplus-ajax" content="chksum">
+<meta name="aplus-waiting" content="MAN">
+<meta name="aplus-pvhash" content="1">
+ <meta name="kloud:supported-langs" content="en,zh,tc,ja,id"/>
+
+<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="applicable-device" content="pc,mobile">
+<meta name="aplus-rhost-v" content="sg.mmstat.com">
+<meta name="aplus-rhost-g" content="sg.mmstat.com">
+<title>
+ Write Logs via PutLogs API with Protobuf & Shard Routing - Simple Log Service - Alibaba Cloud
+
+</title>
+ <meta name="keywords" content="PutLogs API protobuf encoding, LogGroup batch write limit, KeyHash shard routing, LoadBalance write strategy, x-log-compresstype lz4 header, SLS write request error handling">
+ <meta name="description" content="Send protobuf-encoded LogGroup data to SLS logstores reliably using LoadBalance or KeyHash shard routing. Requires the SLS SDK; keep raw log payloads under 10 MB per request to avoid ingestion failures.">
+ <script>
+window.globalData = {
+website: "intl",
+language: "en",
+nodeId:"2847535",
+channel: "",
+notfound: "",
+statusCode: "",
+errorType: ""
+};
+// UT的全局配置变量，在CDN加载前配置
+window.$ACE_TRACKER_CONFIG = {
+enableHistory: true,
+enableHash: false
+};
+</script>
+<!-- <base href="https://www.alibabacloud.com">-->
+<link rel="canonical" href="https://www.alibabacloud.com/help/en/sls/developer-reference/api-sls-2020-12-30-putlogs"/>
+ <meta property="og:title" content="PutLogs - Alibaba Cloud" />
+ <meta property="og:type" content="website" />
+ <meta property="og:url" content="https://www.alibabacloud.com/help/en/sls/developer-reference/api-sls-2020-12-30-putlogs" />
+ <meta property="og:image" content="https://img.alicdn.com/tfs/TB1xpNqnmslXu8jSZFuXXXg7FXa-1200-630.png_.webp" />
+ <meta property="og:description" content="Send protobuf-encoded LogGroup data to SLS logstores reliably using LoadBalance or KeyHash shard routing. Requires the SLS SDK; keep raw log payloads under 10 MB per request to avoid ingestion failures." />
+ <link rel="shortcut icon" href="//img.alicdn.com/tfs/TB1ugg7M9zqK1RjSZPxXXc4tVXa-32-32.png"/>
+<link rel="stylesheet" href="https://o.alicdn.com/fund/alicloud-pure-layout/css/index.min.css" />
+ <link
+rel="icon"
+href="https://img.alicdn.com/imgextra/i2/O1CN01TFs5Qw27uYvfA6gib_!!6000000007857-55-tps-32-32.svg"
+type="image/x-icon"
+/>
+</head>
+<body data-spm="" class="HAS_ALPS_RESOURCE"><script  type="text/javascript">
+(function  (d)  {
+var  t=d.createElement("script");t.type="text/javascript";t.async=true;t.id="tb-beacon-aplus";
+t.setAttribute("exparams","category=&userid=&aplus&yunid=&yunpk=&channel=&cps=");
+t.src="//g.alicdn.com/alilog/mlog/aplus_v2.js";
+d.getElementsByTagName("head")[0].appendChild(t);
+})(document);
+</script><script>
+with(document)with(body)with(insertBefore(createElement("script"),firstChild))setAttribute("exparams","category=&userid=&aplus&yunid=&&trid=0bc239f817782550084991898e623d&asid=AQAAAAChBP5pc2tMOQAAAABoBuhkoh84ag==",id="tb-beacon-aplus",src=(location>"https"?"//g":"//g")+".alicdn.com/alilog/mlog/aplus_v2.js")
+</script>
+
+ <script async src="https://o.alicdn.com/fund/alicloud-pure-layout/index.js"></script>
+
+<div id="app">
+<div class="aliyun-app-layout">
+
+<!-- docId:2847535 -->
+<input type="hidden" id="website" value="intl">
+<div class="products-wrapper$tip" data-spm="879954">
+<section id="products" class="intl-product container">
+<div class="row">
+<div class="col-lg-3 col-md-3 col-sm-4 col-xs-12" id="navDocument">
+<div class="doc-nav">
+<a class="doc-center" href="/help/en">
+<i class="icon-docs icon-docs-back"></i>
+Document Center
+</a>
+</div>
+<div class="placeholder-ele">&nbsp;</div>
+</div>
+<div class="col-lg-7 col-md-7 col-sm-8 col-xs-12 doc-content">
+<div class="all-products action" id="J_AllProducts">
+<div class="all-products-head">
+<div class="all-products-title">All Products</div>
+<div class="all-products-search-wrapper">
+<div class="all-products-search focus">
+<input autocomplete="off" class="all-products-search-box-input" id="J_AllProductsSearch" placeholder="Search Product" data-spm-anchor-id="a2c4g.11186623.6.i0.1f753945H9RVzu">
+<i class="icon-search icon-docs icon-docs-search"></i>
+<ul class="all-products-search-result" style="display: none;">
+</ul>
+</div>
+</div>
+</div>
+<div class="all-products-body" id="J_AllProductsBody"></div>
+</div>
+<div class="search-product-modal">
+Search
+</div>
+<div class="breadcrumbs-top" data-spm="a1">
+<div class="row nav-breadcrumb">
+ <div class="col-md-12 hidden-sm hidden-xs">
+<ul class="breadcrumb text-sm">
+<li><a class="active" title="Document Center" href="/help/en">Document Center</a></li>
+ <li><a class="active" title="Simple Log Service" href="/help/en/sls/">Simple Log Service</a></li>
+ <li><a class="active" title="Developer Reference" href="/help/en/sls/developer-reference/">Developer Reference</a></li>
+ <li><a class="active" title="API Reference" href="/help/en/sls/developer-reference/api-reference-1/">API Reference</a></li>
+ <li><a class="active" title="API catalog" href="/help/en/sls/developer-reference/api-sls-2020-12-30-dir/">API catalog</a></li>
+ <li><a class="active" title="Logstore" href="/help/en/sls/developer-reference/api-sls-2020-12-30-dir-logstore/">Logstore</a></li>
+ <li><a class="active" title="PutLogs" href="/help/en/sls/developer-reference/api-sls-2020-12-30-putlogs">PutLogs</a></li>
+ </ul>
+</div>
+ <div class="col-md-4 col-sm-12">
+<button type="button" class="navbar-toggle bc mr0" data-toggle="collapse"
+data-target="#sideMenu-mobile">
+<span class="icon-bar"></span>
+<span class="icon-bar"></span>
+all-products-head <span class="icon-bar"></span>
+</button>
+</div>
+</div>
+<form class="search-bar clearfix" method="GET" action="/s/en">
+<input type="hidden" name="type" value="doc"/>
+<div class="select">
+<p class="select-text">
+<span class="placeholder">This Product</span>
+<i class="icon-docs icon-docs-selected"></i>
+</p>
+<ul class="select-options" style="display:none;">
+<li class="option selected" data-value="h_pid_$productId">This Product</li>
+<li class="option" data-value="">All Products</li>
+</ul>
+<input type="hidden" name="rangeinfo" value="h_pid_28958"/>
+</div>
+<input autocomplete="off" class="search-key" type="text" placeholder="Search by keyword" name="k"/>
+<ul class="help-top-search-result" style="display: block;"></ul>
+<button class="search-submit" type="submit">
+<i class="icon-docs icon-docs-search"></i>
+</button>
+<div class="collapse-menus select">
+<p class="select-text">
+<span class="placeholder">Simple Log Service:PutLogs</span>
+<i class="icon-docs icon-docs-more"></i>
+</p>
+</div>
+</form>
+</div>
+<header id="header-faq" class="clearfix">
+<a class="doc-center" href="/help/en">
+<i class="icon-docs icon-docs-back"></i>
+Document Center
+</a>
+<div class="download-links">
+ </div>
+<h1 class="page-title">Simple Log Service:PutLogs</h1>
+<div class="doc-status">
+Last Updated:Mar 27, 2026
+</div>
+</header>
+<article class="product-description markdown-body">
+<div lang="en" class="icms-help-docs-content">
+
+  <main id="doc-api-2803775">
+    
+    
+    <p id="shortdesc-2803775" data-tag="shortdesc" data-json-path="$.summary" class="shortdesc">Writes log data to a specified logstore.</p>
+    <div id="fabb0dc5ea09c" data-tag="body" class="body">
+      <section id="api-detail-21" class="section">
+        <h2 id="api-detail-51" docid="4955417" is-conref="true">Operation description </h2>
+        <div data-tag="markdown" data-json-path="$.description" id="4546cd284bitr" class="markdown">
+          <div type="note" id="b489e2e8031dt" class="note note-note"><div class="note-icon-wrapper"><i class="icon-note note note"></i></div><div class="noteContentSpan"><strong>Note </strong>
+            <ul id="445028123f9hz">
+              <li id="571daa13d8501">
+                <p id="64b0e9ef03dxn">The OpenAPI SDK does not support this operation. Use the <a class="" href="/help/en/sls/developer-reference/overview-of-log-service-sdk" id="ed7918b4a4siq">Simple Log Service (SLS) SDK</a> instead.</p>
+              </li>
+            </ul>
+          </div></div>
+          <ul id="0031e3b433lnf">
+            <li id="b24e48c427km8">
+              <p id="84e2b1e979tz6">The service checks the format of log data for each PutLogs request. If any log entry is invalid, the entire request fails and no logs are written.</p>
+            </li>
+            <li id="6b975fa2a6hnh">
+              <p id="8b85e1ebc4h8w">This operation supports only log data in <a class="" href="/help/en/sls/developer-reference/data-encoding" id="fb499f52c8nmz">protobuf format</a>. The log data is structured as a LogGroup.</p>
+            </li>
+            <li id="35cb7343c0u30">
+              <p id="ece5e652f6zez">Logs can be written in two modes: </p>
+              <ul id="c0c9fb12b7k3s">
+                <li id="865122a07bmq5">
+                  <section id="ec5b9fb092phu" class="section">
+                    <p id="1c410cbf38sne">LoadBalance mode: Data is automatically written to all writable shards in a logstore. This method provides high availability and is suitable for data consumption scenarios that do not require a specific order. Request syntax: </p><pre code-type="xCode" data-tag="codeblock" outputclass="language-plaintext" id="45bc1b94144z1" class="pre codeblock language-plaintext"><code>POST /logstores/logstoreName/shards/lb HTTP/1.1
+Authorization: LOG yourAccessKeyId:yourSignature
+Content-Type: application/x-protobuf
+Content-Length: Content Length
+Content-MD5: Content MD5
+Date: GMT Date
+Host: ProjectName.Endpoint
+x-log-apiversion: 0.6.0
+x-log-bodyrawsize: BodyRawSize
+x-log-compresstype: lz4
+x-log-signaturemethod: hmac-sha1
+&lt;Compressed log data in protobuf format&gt;
+</code></pre>
+                  </section>
+                </li>
+                <li id="1fbac4f94al0m">
+                  <section id="8b54bf4afakx7" class="section">
+                    <p id="d3e86726dd5re">KeyHash mode: Add a key parameter to the URL to determine which shard receives the data. This parameter is optional. If you do not set this parameter, the system automatically switches to the load balancing mode. For example, pin a producer, such as an instance, to a specific shard based on its name hash. This ensures that data written to and consumed from the shard is strictly ordered. During merge and split operations, a key is associated with only one shard at any given time. Request syntax: </p><pre code-type="xCode" data-tag="codeblock" outputclass="language-plaintext" id="e4801c8485m9y" class="pre codeblock language-plaintext"><code>POST /logstores/logstoreName/shards/route?key=14d2f850ad6ea48e46e4547edbbb27e0
+Authorization: LOG yourAccessKeyId:yourSignature
+Content-Type: application/x-protobuf
+Content-Length: Content Length
+Content-MD5: Content MD5
+Date: GMT Date
+Host: ProjectName.Endpoint
+x-log-apiversion: 0.6.0
+x-log-bodyrawsize: BodyRawSize
+x-log-compresstype: lz4
+x-log-signaturemethod: hmac-sha1
+&lt;Compressed log data in protobuf format&gt;
+</code></pre>
+                  </section>
+                </li>
+              </ul>
+            </li>
+            <li id="bc6b652f83wt6">
+              <p id="19b686c0f90bq">The maximum size of raw logs for each PutLogs request is 10 MB. The Value of each log in a log group must not exceed 1 MB. Older SDK versions may have different limits. Upgrade to the latest SDK version.</p>
+            </li>
+            <li id="9fcd5f7336yvp">
+              <p id="21cd499991ht6">SLS provides examples of how to use PutLogs with the Java and Python SDKs.</p>
+            </li>
+          </ul>
+          <h2 id="78b2e0d65a5f7">Protobuf data</h2>
+          <p id="fe9bab35b5jch">This section describes the fields for compressed log data in protobuf format. For more information, see <a class="" href="/help/en/sls/developer-reference/data-model" id="a434ee5123pe0">Data model</a> and <a class="" href="/help/en/sls/developer-reference/data-encoding" id="dc91ab50b4i99">Data encoding</a>.</p>
+          <ul id="44c40ce35dslz">
+            <li id="903ec3053dp9g">
+              <p id="eb94683aeby2x">Log</p>
+            </li>
+          </ul>
+          <table id="253ce5e9764k6" tablewidth="100" tablecolswidth="25 25 25 25" autofit="true" class="table">
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <tbody class="tbody">
+              <tr id="f11baa86c8nlp">
+                <td id="217017ca0etcj" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="7bafc9d85fw5y"><b>Parameter</b></p>
+                </td>
+                <td id="6dde25f8d9oh2" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="ac438a1c3cnjb"><b>Data type</b></p>
+                </td>
+                <td id="b94eb70c97hgp" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="30bdeb5780w2c"><b>Required</b></p>
+                </td>
+                <td id="a5b3ee0e3al3e" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="c09f100272tou"><b>Description</b></p>
+                </td>
+              </tr>
+              <tr id="7d8bc1f68dxug">
+                <td id="38dd048f63kb4" rowspan="1" colspan="1">
+                  <p id="7fef141d5f8fu">Time</p>
+                </td>
+                <td id="162a9b2538wnu" rowspan="1" colspan="1">
+                  <p id="273504fc22hvn">Integer</p>
+                </td>
+                <td id="c479eb3eff63s" rowspan="1" colspan="1">
+                  <p id="5775a95d5b7tr">Yes</p>
+                </td>
+                <td id="724b994dc028i" rowspan="1" colspan="1">
+                  <p id="a580cab969jxv">The time of the log. The value is a UNIX timestamp that represents the number of seconds that have elapsed since 1970-1-1 00:00:00 UTC.</p>
+                </td>
+              </tr>
+              <tr id="4d95c342feo8t">
+                <td id="c51f820203q2k" rowspan="1" colspan="1">
+                  <p id="60284b8080zx8">Contents</p>
+                </td>
+                <td id="73ffec9b20a2h" rowspan="1" colspan="1">
+                  <p id="8b36adc2307no">List</p>
+                </td>
+                <td id="83bd330db2oqi" rowspan="1" colspan="1">
+                  <p id="b1e01a96a5vug">Yes</p>
+                </td>
+                <td id="5c7bb42abbqdr" rowspan="1" colspan="1">
+                  <p id="6ff677e1eb4us">A list of log fields. The list must contain at least one element. For the element type, see the Content table below.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <ul id="a31b27bfa2r3u">
+            <li id="8850488c089nh">
+              <p id="96ddc542322dl">Content</p>
+            </li>
+          </ul>
+          <table id="3fbd83a048fn5" tablewidth="100" tablecolswidth="25 25 25 25" autofit="true" class="table">
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <tbody class="tbody">
+              <tr id="1f521b65c19lq">
+                <td id="1cb7ef6337xs8" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="e5e4dae8730f6"><b>Parameter</b></p>
+                </td>
+                <td id="cb8657ef258ag" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="00fff868b1qic"><b>Data type</b></p>
+                </td>
+                <td id="385537c56du1s" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="0a0c0b1e49tqq"><b>Required</b></p>
+                </td>
+                <td id="a4c70e35817n9" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="db148de476zhq"><b>Description</b></p>
+                </td>
+              </tr>
+              <tr id="a722e062128cq">
+                <td id="0cd7e93d04w24" rowspan="1" colspan="1">
+                  <p id="8ca24b9306vj0">Key</p>
+                </td>
+                <td id="6b5e7c1d338az" rowspan="1" colspan="1">
+                  <p id="dee4cefa95bay">String</p>
+                </td>
+                <td id="f74e435d7aa0s" rowspan="1" colspan="1">
+                  <p id="401aeb6f1enxk">Yes</p>
+                </td>
+                <td id="e2b60dc9f85nq" rowspan="1" colspan="1">
+                  <p id="cda776028eujl">The custom key name.</p>
+                </td>
+              </tr>
+              <tr id="13467d8bfedw5">
+                <td id="7720b558057b0" rowspan="1" colspan="1">
+                  <p id="61a47c59ce9i4">Value</p>
+                </td>
+                <td id="929c03d1573my" rowspan="1" colspan="1">
+                  <p id="c62c6c40a74ff">String</p>
+                </td>
+                <td id="4e8653b88bmj7" rowspan="1" colspan="1">
+                  <p id="ae73da4ab5t0s">Yes</p>
+                </td>
+                <td id="87b361fe783kv" rowspan="1" colspan="1">
+                  <p id="0e6d1d69e2t40">The value that corresponds to the custom key.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <ul id="bc2237a585fog">
+            <li id="c8462a8d4ayou">
+              <p id="675fcc2819mk6">LogTag</p>
+            </li>
+          </ul>
+          <table id="93bf15efccxnn" tablewidth="100" tablecolswidth="25 25 25 25" autofit="true" class="table">
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <tbody class="tbody">
+              <tr id="9fc3ddf1caytl">
+                <td id="f4351a803cdoz" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="11c5c7190dpat"><b>Parameter</b></p>
+                </td>
+                <td id="aa8d4556e3d6r" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="05022ede77f7m"><b>Data type</b></p>
+                </td>
+                <td id="5007d29d3cb8w" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="fe169affeavem"><b>Required</b></p>
+                </td>
+                <td id="c13dc2c0f87ag" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="2bd110e7657ui"><b>Description</b></p>
+                </td>
+              </tr>
+              <tr id="4dfa5c36e2wrb">
+                <td id="4f5afee6f15e4" rowspan="1" colspan="1">
+                  <p id="c626d95d6e12j">Key</p>
+                </td>
+                <td id="325a3437bf930" rowspan="1" colspan="1">
+                  <p id="e063ac55e1co6">String</p>
+                </td>
+                <td id="7364c46715v37" rowspan="1" colspan="1">
+                  <p id="8bb459aa2d39n">Yes</p>
+                </td>
+                <td id="85e892c097g0v" rowspan="1" colspan="1">
+                  <p id="ae5e80767e642">The custom key name.</p>
+                </td>
+              </tr>
+              <tr id="7cecdbcc99usm">
+                <td id="4a421808a1ti1" rowspan="1" colspan="1">
+                  <p id="85f71ce0fc7ya">Value</p>
+                </td>
+                <td id="3ee12f83c3pjp" rowspan="1" colspan="1">
+                  <p id="3b6fd4efdaftb">String</p>
+                </td>
+                <td id="091cf42bf0g3s" rowspan="1" colspan="1">
+                  <p id="f564643935644">Yes</p>
+                </td>
+                <td id="c5c149a1ecf52" rowspan="1" colspan="1">
+                  <p id="ad8628af01msx">The value that corresponds to the custom key.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <ul id="64e59da592dyi">
+            <li id="1f543229b2gh0">
+              <p id="6e1913a59c431">LogGroup</p>
+            </li>
+          </ul>
+          <table id="32d9f999b4ok1" tablewidth="100" tablecolswidth="25 25 25 25" autofit="true" class="table">
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <colgroup colwidth="1*" style="width:25.00%"></colgroup>
+            <tbody class="tbody">
+              <tr id="79df5be5ef002">
+                <td id="4d62963e5f6xw" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="ddc658339bfdb"><b>Parameter</b></p>
+                </td>
+                <td id="f8eaa42f53sgk" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="237096dfefagx"><b>Data type</b></p>
+                </td>
+                <td id="99b0282cf65sm" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="1962810784e8l"><b>Required</b></p>
+                </td>
+                <td id="69d6779f3donz" rowspan="1" style="background-color:#e5e5e5" colspan="1">
+                  <p id="4c4e2885a9vhn"><b>Description</b></p>
+                </td>
+              </tr>
+              <tr id="b8697cc77b3f0">
+                <td id="7113ca7f28t87" rowspan="1" colspan="1">
+                  <p id="45b591bba5no9">Logs</p>
+                </td>
+                <td id="de810d0440fdl" rowspan="1" colspan="1">
+                  <p id="daca4e74bd08h">List</p>
+                </td>
+                <td id="998cbbd60cd20" rowspan="1" colspan="1">
+                  <p id="2f626c79datse">Yes</p>
+                </td>
+                <td id="4e0a5d41cete7" rowspan="1" colspan="1">
+                  <p id="65a4785667avd">A list of logs. For each element, see the Log table.</p>
+                </td>
+              </tr>
+              <tr id="146cc583143mw">
+                <td id="d49d5b002fm5j" rowspan="1" colspan="1">
+                  <p id="5631318970q3o">Topic</p>
+                </td>
+                <td id="2ce59ef051cvi" rowspan="1" colspan="1">
+                  <p id="0f6e89311aqj7">String</p>
+                </td>
+                <td id="f46855af29906" rowspan="1" colspan="1">
+                  <p id="65a2ee1722vjz">No</p>
+                </td>
+                <td id="ababecd0b6ftx" rowspan="1" colspan="1">
+                  <p id="33e1f8be72jmy">The topic of the logs. Use this custom field to distinguish log data with different features.</p>
+                </td>
+              </tr>
+              <tr id="2fe3a8ab78qyi">
+                <td id="cdb4bad5e1uvp" rowspan="1" colspan="1">
+                  <p id="80e029ce8fnvh">Source</p>
+                </td>
+                <td id="d6fd94ff6f6en" rowspan="1" colspan="1">
+                  <p id="45d5425344wpy">String</p>
+                </td>
+                <td id="ca661e0a29zzn" rowspan="1" colspan="1">
+                  <p id="8f0f678bf79nk">No</p>
+                </td>
+                <td id="9b459c3815m7m" rowspan="1" colspan="1">
+                  <p id="110c252d2101c">The source of the logs, such as the IP address of the machine that generated the logs.</p>
+                </td>
+              </tr>
+              <tr id="2ba8087a16lxl">
+                <td id="202d886cfamg3" rowspan="1" colspan="1">
+                  <p id="0b9ea59cf6dzm">LogTags</p>
+                </td>
+                <td id="63ed34fae9vjs" rowspan="1" colspan="1">
+                  <p id="362f37c384svu">List</p>
+                </td>
+                <td id="8d47a6be0fu5j" rowspan="1" colspan="1">
+                  <p id="02be5de53br8z">Yes</p>
+                </td>
+                <td id="d44ebfe58dlbs" rowspan="1" colspan="1">
+                  <p id="f9b6c69f6f98e">A list of log tags. For each element, see the LogTag table.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section id="api-detail-22" outputclass="apiexplorer-click new-version-debug-btn" docid="5028902" is-conref="true" class="section new-version-debug-btn apiexplorer-click"><h2 id="api-doc-debug" data-tag="title" class="title">Try it now</h2><p id="api-detail-24" outputclass="p" class="p"><span props="intl"><a class="api_explorer_link" href="https://api.alibabacloud.com/api/Sls/2020-12-30/PutLogs" id="api-doc-debug-link-intl">Try this API in OpenAPI Explorer, no manual signing needed. Successful calls auto-generate SDK code matching your parameters. Download it with built-in credential security for local usage.</a></span> </p><section id="api-detail-30" data-tag="explorer-button" outputclass="explorer-button debug-btn" class="section explorer-button debug-btn">    <a href="https://api.alibabacloud.com/api/Sls/2020-12-30/PutLogs" id="api-detail-29" class="" target="_blank">
+        <img src="https://img.alicdn.com/tfs/TB16JcyXHr1gK0jSZR0XXbP8XXa-24-26.png" class="image break explorer-button-img" style="display:inline-block;width:13px;margin-right:5px;margin-top:-3px;vertical-align:middle" loading="lazy">
+        <span style="color:#fff">
+            Test
+        </span>
+    </a>
+</section></section>
+      <section id="api-detail-31" class="section">
+        <h2 jc="start" class="title sectiontitle" id="api-detail-32" style="text-align:left" docid="4955417" is-conref="true"><b>RAM authorization</b></h2>
+        <section id="api-doc-authorization-information-none-auth-info" docid="5523455" is-conref="true" class="section"><p id="839854f124ydh">No authorization for this operation. If you encounter issues with this operation, contact technical support.</p></section>
+      </section>
+      <section id="api-detail-52" class="section">
+        <h2 id="api-detail-53" docid="5523455" is-conref="true">Request syntax</h2><pre id="api-detail-59" data-tag="codeblock" outputclass="language-plaintext" code-type="xCode" class="pre codeblock language-plaintext"><code>POST /logstores/{logstore}/shards/lb HTTP/1.1</code></pre>
+      </section>
+      <section id="api-detail-requestPathParameters" class="section">
+        <h2 class="title sectiontitle" id="9a0144a786bkj" docid="5780286" is-conref="true"><b>Path Parameters</b></h2>
+        <table id="api-detail-38" tablewidth="99.37" tablecolswidth="22.64 11.82 10.84 30.47 23.6" autofit="true" class="table">
+          <colgroup colwidth="1.19*" style="width:22.78%"></colgroup>
+          <colgroup colwidth="0.62*" style="width:11.89%"></colgroup>
+          <colgroup colwidth="0.57*" style="width:10.91%"></colgroup>
+          <colgroup colwidth="1.6*" style="width:30.66%"></colgroup>
+          <colgroup colwidth="1.24*" style="width:23.75%"></colgroup>
+          <tbody class="tbody">
+            <tr id="doc-api-Sls-PutLogs-path-parameters-entry">
+              <td id="doc-api-Sls-PutLogs-path-parameters-entry-th-1" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="470020ade93vn" docid="4958267" is-conref="true"><b>Parameter</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-path-parameters-entry-th-2" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="6797fcdef6hlt" docid="4958267" is-conref="true"><b>Type</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-path-parameters-entry-th-3" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="c7121f33f99tk" docid="4958267" is-conref="true"><b>Required</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-path-parameters-entry-th-4" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="906b20c1f3j4p" docid="4958267" is-conref="true"><b>Description</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-path-parameters-entry-th-5" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="fa47877c339pu" docid="4958267" is-conref="true"><b>Example</b></p>
+              </td>
+            </tr>
+            <tr id="doc-api-Sls-PutLogs-path-parameters-parameters[1].schema" outputclass="new-version row-level-2  padding-left-30px" data-row-level="1" class="new-version row-level-2 padding-left-30px">
+              <td id="doc-api-Sls-PutLogs-path-parameters-parameters[1].schema-name" rowspan="1" colspan="1" style="padding-left:30px">
+                <p id="1a17fee358juq">logstore</p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-path-parameters-parameters[1].schema-type" rowspan="1" colspan="1">
+                <p id="570241232fyiu">string</p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-path-parameters-parameters[1].schema-required" rowspan="1" colspan="1">
+                <p id="422bc234a6wmd"><span data-tag="ph" id="ba67bba952w5l" docid="5028902" is-conref="true" class="ph">Yes</span></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-path-parameters-parameters[1].schema-description" rowspan="1" colspan="1">
+                <section data-json-path="$.parameters[1].schema.description" id="ab0780c631qvi" class="section">
+                  <p id="b9481252d0kzp">The name of the logstore.</p>
+                </section>
+              </td>
+              <td id="doc-api-Sls-PutLogs-path-parameters-parameters[1].schema-example" rowspan="1" colspan="1">
+                <p id="754f7a72efqag">ali-test-logstore</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section id="api-detail-35" class="section">
+        <h2 class="title sectiontitle" id="api-detail-36" docid="4955417" is-conref="true">Request parameters</h2>
+        <table id="api-detail-37" tablewidth="99.37" tablecolswidth="22.64 11.82 10.84 30.47 23.6" autofit="true" class="table">
+          <colgroup colwidth="1.19*" style="width:22.78%"></colgroup>
+          <colgroup colwidth="0.62*" style="width:11.89%"></colgroup>
+          <colgroup colwidth="0.57*" style="width:10.91%"></colgroup>
+          <colgroup colwidth="1.6*" style="width:30.66%"></colgroup>
+          <colgroup colwidth="1.24*" style="width:23.75%"></colgroup>
+          <tbody class="tbody">
+            <tr id="doc-api-Sls-PutLogs-parameters-entry">
+              <td id="doc-api-Sls-PutLogs-parameters-entry-th-1" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="dfec28d41auk1" docid="4958267" data-init-id="470020ade93vn" is-conref="true"><b>Parameter</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-entry-th-2" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="4996db45af85l" docid="4958267" data-init-id="6797fcdef6hlt" is-conref="true"><b>Type</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-entry-th-3" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="62bb164c1b9i1" docid="4958267" data-init-id="c7121f33f99tk" is-conref="true"><b>Required</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-entry-th-4" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="6c18019f4ciqt" docid="4958267" data-init-id="906b20c1f3j4p" is-conref="true"><b>Description</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-entry-th-5" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="32e2d742a6xc6" docid="4958267" data-init-id="fa47877c339pu" is-conref="true"><b>Example</b></p>
+              </td>
+            </tr>
+            <tr id="doc-api-Sls-PutLogs-parameters-parameters[0].schema" outputclass="new-version row-level-1  padding-left-30px" data-row-level="1" class="new-version row-level-1 padding-left-30px">
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[0].schema-name" rowspan="1" colspan="1" style="padding-left:30px">
+                <p id="6c803bc2cc3mx">project</p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[0].schema-type" rowspan="1" colspan="1">
+                <p id="75f565dee6cm9">string</p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[0].schema-required" rowspan="1" colspan="1">
+                <p id="8ec652946a83w"><span data-tag="ph" id="93ea3c982892b" docid="5028902" data-init-id="ba67bba952w5l" is-conref="true" class="ph">Yes</span></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[0].schema-description" rowspan="1" colspan="1">
+                <section data-json-path="$.parameters[0].schema.description" id="d6474d16b92q9" class="section">
+                  <p id="8e6214a957f7p">The name of the project.</p>
+                </section>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[0].schema-example" rowspan="1" colspan="1">
+                <p id="d016fdc079lgr">ali-test-project</p>
+              </td>
+            </tr>
+            <tr id="doc-api-Sls-PutLogs-parameters-parameters[2].schema" outputclass="new-version row-level-3  padding-left-30px" data-row-level="1" class="new-version row-level-3 padding-left-30px">
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[2].schema-name" rowspan="1" colspan="1" style="padding-left:30px">
+                <p id="a491b5656emlb">x-log-compresstype</p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[2].schema-type" rowspan="1" colspan="1">
+                <p id="03780eda59ycb">string</p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[2].schema-required" rowspan="1" colspan="1">
+                <p id="9c60b7d71a3kk"><span data-tag="ph" id="90fd7330a1xyf" docid="5028902" data-init-id="ba67bba952w5l" is-conref="true" class="ph">Yes</span></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[2].schema-description" rowspan="1" colspan="1">
+                <section data-json-path="$.parameters[2].schema.description" id="e9395bce4feab" class="section">
+                  <p id="a87455f6c6bgb">The compression type of the logs. Valid values: lz4 and gzip.</p>
+                </section>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[2].schema-example" rowspan="1" colspan="1">
+                <p id="e92cf7445d8i8">lz4</p>
+              </td>
+            </tr>
+            <tr id="doc-api-Sls-PutLogs-parameters-parameters[3].schema" outputclass="new-version row-level-4  padding-left-30px" data-row-level="1" class="new-version row-level-4 padding-left-30px">
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[3].schema-name" rowspan="1" colspan="1" style="padding-left:30px">
+                <p id="332965e2cczyp">body</p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[3].schema-type" rowspan="1" colspan="1">
+                <p id="5d0bb8d2a7n7j"><a class="" href="/help/en/sls/developer-reference/api-sls-2020-12-30-struct-loggroup" id="c33274460dpbx">LogGroup</a></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[3].schema-required" rowspan="1" colspan="1">
+                <p id="5ebc0d8e2bibd"><span data-tag="ph" id="df005c43a4yo0" docid="5028902" data-init-id="ba67bba952w5l" is-conref="true" class="ph">No</span></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[3].schema-description" rowspan="1" colspan="1">
+                <section data-json-path="$.parameters[3].schema.description" id="f12a2b3b24jjl" class="section">
+                  <p id="adb2c61641cus">The compressed log data in protobuf format.</p>
+                </section>
+              </td>
+              <td id="doc-api-Sls-PutLogs-parameters-parameters[3].schema-example" rowspan="1" colspan="1">
+                <p id="c893cb3bbekbw"></p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section id="api-detail-requestParamsDescription" class="section">
+        <div data-tag="markdown" data-json-path="$.requestParamsDescription" id="e5ba4eb3033dz" class="markdown">
+          <p id="4f99f8d929pm8"><b>Request headers</b></p>
+          <p id="01039d7a08gyr">For information about the common request headers of SLS APIs, see <a class="" href="/help/en/sls/developer-reference/common-request-headers" id="8114987585lix">Common request headers</a>.</p>
+          <p id="e9bfa244d841t"><b>Request example</b></p><pre code-type="xCode" data-tag="codeblock" outputclass="nohighlight" id="739ebd0010xsg" class="pre codeblock nohighlight"><code>POST /logstores/sls-test-logstore/shards/lb
+{
+    "Content-Length": 118,
+    "Content-Type":"application/x-protobuf",
+    "x-log-bodyrawsize":1356,
+    "Host": "ali-test-project.cn-hangzhou-devcommon-intranet.sls.aliyuncs.com",
+    "Content-MD5":"6554BD042149C844761C2C094A8FECCE",
+    "Date":"Thu, 12 Nov 2015 06:54:26 GMT",
+    "x-log-apiversion": "0.6.0",
+    "x-log-compresstype":"lz4"
+    "x-log-signaturemethod": "hmac-sha1",
+    "Authorization":"LOG yourAccessKeyId:yourSignature"
+}
+&lt;Binary data of logs in protobuf format compressed using lz4&gt;
+</code></pre>
+        </div>
+      </section>
+      <section id="api-detail-40" class="section">
+        <h2 class="title sectiontitle" id="api-detail-41" docid="5523455" is-conref="true">Response elements</h2>
+        <table id="api-detail-43" tablewidth="97.07" tablecolswidth="24.75 13.37 33.12 25.83" autofit="true" class="table">
+          <colgroup colwidth="1.03*" style="width:25.50%"></colgroup>
+          <colgroup colwidth="0.56*" style="width:13.77%"></colgroup>
+          <colgroup colwidth="1.38*" style="width:34.12%"></colgroup>
+          <colgroup colwidth="1.08*" style="width:26.61%"></colgroup>
+          <tbody class="tbody">
+            <tr id="doc-api-Sls-PutLogs-resultMapping-entry">
+              <td id="doc-api-Sls-PutLogs-resultMapping-entry-th-1" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="ed62b34c8eyvm" docid="5610619" is-conref="true"><b>Element</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-resultMapping-entry-th-2" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="13fb1a5c1f4ov" docid="5610619" is-conref="true"><b>Type</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-resultMapping-entry-th-3" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="562e9abe179xo" docid="5610619" is-conref="true"><b>Description</b></p>
+              </td>
+              <td id="doc-api-Sls-PutLogs-resultMapping-entry-th-4" rowspan="1" style="background-color:#e5e5e5;vertical-align:middle" colspan="1">
+                <p id="4c84452b5crvp" docid="5610619" is-conref="true"><b>Example</b></p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <section id="api-detail-44" class="section">
+          <p id="ab990097c1y0e" docid="5523455" is-conref="true">None defined.</p>
+        </section>
+      </section>
+      <section id="api-detail-responseParamsDescription" class="section">
+        <div data-tag="markdown" data-json-path="$.responseParamsDescription" id="1ef09b6234xzf" class="markdown">
+          <p id="c31857f2b61p8"><b>Response headers</b></p>
+          <p id="009a0b33cdmrk">The PutLogs operation does not have specific response headers. For information about the common response headers of SLS APIs, see <a class="" href="/help/en/sls/developer-reference/common-response-headers" id="98d06ad74dgq4">Common response headers</a>.</p>
+          <p id="a54fded9fdnsr"><b>Response elements</b></p>
+          <p id="69b164b40a5e3">An HTTP status code of 200 indicates that the request was successful. No response elements are returned.</p>
+        </div>
+      </section>
+      <section id="api-detail-0" class="section">
+        <h2 id="api-detail-1" class="title sectiontitle" docid="5523455" is-conref="true">Examples</h2>
+        <p id="api-detail-9" docid="5028902" is-conref="true">Success response</p>
+        <p classname="p" id="api-detail-11"><code data-tag="inlineCode" id="83f1483c60u7s" class="inlineCode">JSON</code><span data-tag="ph" id="api-detail-11-format" docid="5028902" is-conref="true" class="ph"> format</span></p><pre id="745caa9080sf3" data-tag="codeblock" outputclass="language-json" code-type="xCode" data-init-id="api-detail-59" class="pre codeblock language-json"><code>{}</code></pre>
+      </section>
+      <section class="section" cond-otherprops="errorcode" id="api-detail-45">
+        <h2 class="title sectiontitle" id="h2-url-6" docid="5523455" is-conref="true">Error codes</h2>
+        <section id="api-detail-47" docid="5028902" is-conref="true" class="section"><p id="36aef0a33ah7t"> See <span props="intl"><a class="" href="https://api.alibabacloud.com/document/Sls/2020-12-30/errorCode" id="api-doc-error-code-link-intl">Error Codes</a></span> for a complete list.</p></section>
+      </section>
+      <section class="section" id="changeList">
+        <h2 jc="left" class="title sectiontitle" data-spm-anchor-id="a2c4g.11186623.0.i46.1a7015d77e1hIj" id="workbench-doc-change-demo" style="text-align:left" docid="5523455" is-conref="true">Release notes</h2>
+        <section id="api-doc-change-history-more-info" docid="5213447" is-conref="true" class="section"><p id="fc9af30f1cbox">See <span props="intl"><a href="https://api.alibabacloud.com/document/Sls/2020-12-30/PutLogs#workbench-doc-change-demo" id="api-doc-change-history-more-info-operation-link-intl" class="" target="_blank">Release Notes</a></span> for a complete list.</p></section>
+      </section>
+    </div>
+  </main>
+
+
+
+
+</div>
+</article>
+<script type="text/javascript">
+window.storeDocs = {
+language: '$lang',
+docGithubLink: '$!githubInfo.url'
+}
+</script>
+<div class="nav-footer">
+ </div>
+<div class="alicloud-document-ask clearfix"></div>
+<div class="feedback-message" style="display:none;">
+<span class="hasfeedback acon acon-done-16"></span>
+Thank you! We've received your  feedback.
+</div>
+</div>
+<div class="col-log-2 col-md-2 col-sm-0 col-xs-0 nav-catalog">
+<div class="article-catalog" id="articleCatalog"></div>
+</div>
+</div>
+</section>
+</div>
+</div>
+</div>
+<script
+crossorigin
+src="https://g.alicdn.com/code/lib/??react/16.8.6/umd/react.production.min.js,react-dom/16.8.6/umd/react-dom.production.min.js"
+></script>
+<script
+src="https://g.alicdn.com/code/lib/lodash.js/4.17.21/lodash.min.js"
+crossorigin="anonymous"
+></script>
+<script src="//g.alicdn.com/aliyun-help/help-portal-fe/0.12.39/js/vendor.js"></script>
+<script src="//g.alicdn.com/aliyun-help/help-portal-fe/0.12.39/js/index.js"></script>
+<script defer src="https://cloud-assets.alicdn.com/alicdn/dawn/user-tracker/latest/js/index.js"></script>
+</body>
+</html>

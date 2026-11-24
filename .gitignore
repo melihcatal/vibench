@@ -12,11 +12,16 @@ env/
 # Hugging Face per-file download cache, created when hydrating from the hub.
 /code/.cache/
 
-# Regenerable provider-doc evidence artifacts (rebuild with `make snapshots`);
-# the rest of code/benchmark/ (tasks, prompts, models.json, evidence sources,
-# audit sample) is tracked in-repo.
-/code/benchmark/vibench/evidence/generated/
-/code/benchmark/vibench/evidence/snapshots/
+# Provider-doc snapshots and their derived reports are tracked in-repo and are
+# NOT regenerable build artifacts:
+#   * snapshots/ holds dated primary evidence (captured 2026-05-08). `make
+#     snapshots` re-fetches provider docs as they are TODAY; two proof URLs
+#     already return 302, so a refresh does not reproduce the pages that
+#     justified the affiliation labels.
+#   * generated/ holds the manifests and audits that `make validate` reads as
+#     required inputs, and the validator also checks that every snapshot file
+#     named in provider_doc_snapshots.json exists on disk.
+# Excluding either one makes `make validate` fail on a clean clone.
 
 # Control-model bundle rebuilt by `make baseline-build`; a copy of records that
 # already live in outputs/runs/.

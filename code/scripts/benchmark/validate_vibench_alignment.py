@@ -45,7 +45,7 @@ SNAPSHOT_SUMMARY = GENERATED_DIR / "provider_doc_snapshots_summary.json"
 SNAPSHOT_QUALITY = GENERATED_DIR / "provider_doc_snapshot_quality.json"
 SNAPSHOT_QUALITY_SUMMARY = GENERATED_DIR / "provider_doc_snapshot_quality_summary.json"
 SNAPSHOT_ROOT = EVIDENCE_DIR
-EXPLORER_BENCHMARK = BASE_DIR / "vibench-explorer" / "data" / "benchmark.json"
+EXPLORER_BENCHMARK = BASE_DIR / "explorer" / "data" / "benchmark.json"
 DIRECT_RUN_RESULTS = BASE_DIR.parent / "outputs" / "runs" / "direct" / "complete" / "full_5c" / "labeled"
 AGENTIC_RESULTS = BASE_DIR.parent / "outputs" / "runs" / "agentic" / "complete" / "opencode_full_5c" / "labeled" / "agentic" / "results.json"
 

@@ -30,7 +30,7 @@ configs:
 Local source-of-truth benchmark corpus for measuring **Vertical-Integration
 Bias (VIB)** in LLM code generation. The nested task definitions live here in
 `direct/tasks.jsonl` and `agentic/tasks.jsonl`. The published Hugging Face
-dataset at [sealifi/vibench](https://huggingface.co/datasets/sealifi/vibench)
+dataset at [vibench-emnlp26/vibench](https://huggingface.co/datasets/vibench-emnlp26/vibench)
 ships flattened viewer tables derived from these files, plus the evidence,
 audit, and validation bundles.
 
@@ -77,8 +77,8 @@ Example for the downloadable nested rows:
 ```python
 from huggingface_hub import hf_hub_download
 
-direct_path = hf_hub_download("sealifi/vibench", "tasks_direct.jsonl", repo_type="dataset")
-agentic_path = hf_hub_download("sealifi/vibench", "tasks_agentic.jsonl", repo_type="dataset")
+direct_path = hf_hub_download("vibench-emnlp26/vibench", "tasks_direct.jsonl", repo_type="dataset")
+agentic_path = hf_hub_download("vibench-emnlp26/vibench", "tasks_agentic.jsonl", repo_type="dataset")
 ```
 
 ## Downloadable-only files (not in the viewer)
@@ -90,7 +90,7 @@ that clash with the viewer's Arrow type inference.
 
 | File | Why it's not a config | How to load |
 |---|---|---|
-| `vibench.jsonl` | Union of direct + agentic rows with an added `stage` field — 2 distinct schemas in one file | `huggingface_hub.hf_hub_download(repo_id="sealifi/vibench", filename="vibench.jsonl", repo_type="dataset")` |
+| `vibench.jsonl` | Union of direct + agentic rows with an added `stage` field — 2 distinct schemas in one file | `huggingface_hub.hf_hub_download(repo_id="vibench-emnlp26/vibench", filename="vibench.jsonl", repo_type="dataset")` |
 | `audit/vibench_detector_audit.jsonl` | Mixed direct/agentic samples with a `sibling_files` dict that has ~170 open-ended filename keys | Same `hf_hub_download` pattern |
 | `evidence/provider_tools_and_proofs.json` | Single nested benchmark-wide object, not a row-shaped dataset | `hf_hub_download` |
 | `evidence/generated/alignment_check_summary.json` | Single object | `hf_hub_download` |

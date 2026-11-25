@@ -304,9 +304,11 @@ make explorer EXPLORER_ARGS="--benchmark-source hf --results-source hf"
 
 ## Notes
 
-- The benchmark corpus is tracked in-repo except for two regenerable
-  evidence artifacts (`evidence/generated/`, `evidence/snapshots/` — rebuild
-  with `make snapshots`). The `../outputs/` run bundles are tracked here too,
+- The benchmark corpus is tracked in-repo, including the provider-doc
+  evidence: `evidence/snapshots/` holds the pages as captured on 2026-05-08 and
+  `evidence/generated/` the manifests and audits built from them. `make
+  snapshots` re-fetches today's pages and overwrites both, so it does not
+  reproduce the archived evidence. The `../outputs/` run bundles are tracked here too,
   so nothing has to be downloaded; the Hugging Face datasets
   `vibench-emnlp26/vibench` (benchmark, flat export) and
   `vibench-emnlp26/vibench-results` (all runs) mirror the same data.

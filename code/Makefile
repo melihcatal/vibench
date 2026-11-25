@@ -1,8 +1,8 @@
 PYTHON ?= python
 
-# Hugging Face datasets used to distribute the large benchmark/results
-# artifacts. GitHub tracks scripts/configs/docs; benchmark and output bundles
-# live on HF.
+# This repository is the source of truth: the benchmark, the provider-doc
+# evidence snapshots, and every run under ../outputs/ are tracked here. The
+# Hugging Face datasets and Space are mirrors.
 
 DIRECT_RUN ?= direct/complete/full_5c
 OPENCODE_RUN ?= agentic/complete/opencode_full_5c
@@ -53,7 +53,7 @@ help:
 	@printf "  make browse ARGS=...      show or compare generations (browse.py --help)\n"
 	@printf "  make explorer             serve the offline explorer on EXPLORER_PORT\n"
 	@printf "  make validate             validate benchmark alignment/evidence files\n"
-	@printf "  make snapshots            refresh local provider-doc snapshots and audit quality\n"
+	@printf "  make snapshots            re-fetch provider docs (overwrites the 2026-05-08 archive)\n"
 	@printf "  make snapshot-quality     audit saved provider-doc snapshot quality only\n"
 	@printf "  make figures              regenerate the high-resolution claude_*.png result charts\n"
 	@printf "  make figures-svg          regenerate the compact SVG overview/multi-label charts\n"
@@ -134,7 +134,10 @@ explorer:
 	$(PYTHON) explorer/server.py $(EXPLORER_PORT) \
 		--benchmark-source local --results-source local $(EXPLORER_ARGS)
 
+# The validator cross-checks the explorer's benchmark snapshot, which is a
+# build product (explorer/data/, not tracked), so rebuild it first.
 validate:
+	$(PYTHON) explorer/build_data.py
 	$(PYTHON) scripts/benchmark/validate_vibench_alignment.py
 
 snapshots:

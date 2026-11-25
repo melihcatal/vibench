@@ -51,7 +51,7 @@ ten-file agentic workflows.
 | Ablation runners and docs | `code/ablations/` |
 | Ablation campaign runs | `outputs/ablations/` |
 | Interactive browser over the same data | this repo, `code/explorer/` (`make explorer`), mirrored as a [Hugging Face Space](https://huggingface.co/spaces/vibench-emnlp26/vibench) |
-| Provider-documentation snapshots | not shipped; rebuild with `make snapshots` |
+| Provider-documentation snapshots, captured 2026-05-08 | `code/benchmark/vibench/evidence/snapshots/` (`make snapshots` re-fetches the pages as they are today and overwrites them) |
 
 **Note: API keys are needed only to generate new outputs.**
 

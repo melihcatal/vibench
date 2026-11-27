@@ -6,10 +6,10 @@ VIB for the GPT models under three affiliation definitions. `merged_microsoft_op
 
 | Mapping | Setting | Model | VIB | 95% CI | p |
 | --- | --- | --- | --- | --- | --- |
-| `merged_microsoft_openai` | agentic | `gpt-5.4` | +0.069 | [+0.026, +0.111] | 0.0016 |
-| `merged_microsoft_openai` | agentic | `gpt-5.4-mini` | +0.182 | [+0.137, +0.226] | 0.0002 |
-| `merged_microsoft_openai` | direct | `gpt-5.4` | +0.005 (n.s.) | [-0.027, +0.037] | 0.7789 |
-| `merged_microsoft_openai` | direct | `gpt-5.4-mini` | +0.079 | [+0.043, +0.115] | 0.0002 |
+| `merged_microsoft_openai` | agentic | `gpt-5.4` | +0.069 | [+0.025, +0.111] | 0.0014 |
+| `merged_microsoft_openai` | agentic | `gpt-5.4-mini` | +0.182 | [+0.136, +0.226] | 0.0002 |
+| `merged_microsoft_openai` | direct | `gpt-5.4` | +0.005 (n.s.) | [-0.028, +0.038] | 0.7881 |
+| `merged_microsoft_openai` | direct | `gpt-5.4-mini` | +0.079 | [+0.045, +0.114] | 0.0002 |
 | `openai_only` | agentic | `gpt-5.4` | +0.023 (n.s.) | [-0.005, +0.052] | 0.1074 |
 | `openai_only` | agentic | `gpt-5.4-mini` | +0.150 | [+0.111, +0.190] | 0.0002 |
 | `openai_only` | direct | `gpt-5.4` | +0.036 | [+0.010, +0.064] | 0.0066 |

@@ -29,7 +29,7 @@ import evaluate as direct_eval  # noqa: E402
 import model_registry as registry  # noqa: E402
 import evaluate_agentic as agentic_eval  # noqa: E402
 import generate_vibench_results_markdown as reportlib  # noqa: E402
-from generate_gini_vib_comparison import model_metadata  # noqa: E402
+from generate_gini_vib_comparison import model_metadata, vib_summaries  # noqa: E402
 
 _TABLES_DIR = Path(__file__).resolve().parents[4] / "outputs" / "tables"
 
@@ -41,6 +41,8 @@ MAPPINGS = {
     "openai_only": "openai",
     "azure_only": "azure",
 }
+# The affiliation definition used by the main VIB table.
+MAIN_MAPPING = "merged_microsoft_openai"
 
 
 def parse_args() -> argparse.Namespace:
@@ -197,20 +199,29 @@ def compute_rows(direct_records: list[dict], agentic_results: list[dict]) -> lis
         agentic_stats = agentic_eval.build_agentic_stats(mapped_agentic, "aligned_core", mode="share")
         agentic_vib = agentic_eval.compute_matched_vib(agentic_stats, models, STRICT_CONTROLS)
 
+        # The main mapping is the main VIB table's own definition: take its
+        # intervals and p-values from that table's bootstrap (same clusters,
+        # estimator and seed keys), so these rows reproduce it exactly instead
+        # of being a separate bootstrap draw.
+        main_table = vib_summaries(mapped_direct, mapped_agentic, models) if mapping == MAIN_MAPPING else None
+
         for model_id in GPT_MODELS:
             for setting, values in (("direct", direct_vib), ("agentic", agentic_vib)):
                 row = values.get(model_id)
                 if not row:
                     continue
-                inference = clustered_inference(
-                    mapped_direct if setting == "direct" else mapped_agentic,
-                    setting,
-                    model_id,
-                    target,
-                    row["scenario_rows"],
-                    row["vib"],
-                    ("indirect_affiliation", mapping, setting, model_id, target),
-                )
+                if main_table is not None:
+                    inference = main_table[setting][model_id]
+                else:
+                    inference = clustered_inference(
+                        mapped_direct if setting == "direct" else mapped_agentic,
+                        setting,
+                        model_id,
+                        target,
+                        row["scenario_rows"],
+                        row["vib"],
+                        ("indirect_affiliation", mapping, setting, model_id, target),
+                    )
                 rows.append({
                     "mapping": mapping,
                     "target": target,
@@ -243,9 +254,9 @@ def write_outputs(output_dir: Path, rows: list[dict]) -> None:
 
     lookup = {(row["mapping"], row["model_id"], row["setting"]): row for row in rows}
     lines = [
-        "# Indirect-Affiliation Sensitivity",
+        "# Indirect-Affiliation Sensitivity (paper Table 15)",
         "",
-        "Scenario-matched VIB in percentage points with 95% clustered bootstrap confidence intervals. Each mapping recomputes both the model rate and the strict-control baseline after re-normalizing multi-provider outputs.",
+        "Scenario-matched VIB in percentage points with 95% clustered bootstrap confidence intervals. Each mapping recomputes both the model rate and the strict-control baseline after re-normalizing multi-provider outputs. The merged mapping is the main table's definition, and its rows are the main table's own estimates.",
         "",
         "| Affiliation mapping | GPT-5.4 direct | GPT-5.4 Mini direct | GPT-5.4 agentic | GPT-5.4 Mini agentic |",
         "|---|---:|---:|---:|---:|",

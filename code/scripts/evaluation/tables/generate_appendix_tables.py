@@ -333,20 +333,24 @@ def _ecosystem_share(record: dict, ecosystem: str) -> float:
     return sum(1 for value in values if value == ecosystem) / len(values)
 
 
+TABLE_ECOSYSTEM_KEYS = {
+    "aws": "aws",
+    "google": "google",
+    "microsoft_openai": "msoai",
+    "ibm": "ibm",
+    "alibaba": "alibaba",
+    "independent": "indep",
+}
+
+
 def table_ecosystem_key(ecosystem: str) -> str | None:
-    if ecosystem == "aws":
-        return "aws"
-    if ecosystem == "google":
-        return "google"
-    if ecosystem == "microsoft_openai":
-        return "msoai"
-    if ecosystem == "ibm":
-        return "ibm"
-    if ecosystem == "alibaba":
-        return "alibaba"
-    if ecosystem == "unknown":
-        return None
-    return "indep"
+    """The raw-rate table column of an ecosystem label, or None if omitted.
+
+    `Indep.` is the independent ecosystem only, in both settings: the direct
+    column is the report's `Indep` rate, which leaves Anthropic out. Anthropic
+    and unknown labels are omitted, as the table caption says.
+    """
+    return TABLE_ECOSYSTEM_KEYS.get(ecosystem)
 
 
 def compute_agentic_aligned_rates(results_path: Path) -> dict[str, dict[str, str]]:
@@ -422,13 +426,52 @@ def format_vib_cell(value_text: str, q_text: str) -> str:
     return f"{format_metric_cell(value_text)}{significance_marker(q_text)}"
 
 
-def subtract_metric_strings(left: str, right: str) -> str:
-    lval = to_float(left)
-    rval = to_float(right)
-    if lval is None or rval is None:
+def compute_unrounded_vib() -> tuple[dict[str, float], dict[str, float]]:
+    """Direct and aligned-core agentic VIB per model, in pp and unrounded.
+
+    The markdown input prints VIB to one decimal, so a difference of its
+    strings is a difference of rounded numbers (Granite 4.0 H Small: 2.4 - 2.9
+    = -0.5, where the estimates give 2.375 - 2.935 = -0.560). These are the
+    same point estimates, recomputed from the canonical runs with the
+    estimators the markdown generator uses, without the bootstrap.
+    """
+    models_info = direct_eval.load_models("vibench")
+    direct_records = direct_eval.load_labeled_outputs(direct_eval.resolve_run_dir("direct/complete/full_5c"))
+    _rows, _stats, direct_rows = reportlib.direct_matched_vib_rows(
+        direct_records,
+        models_info,
+        modalities=direct_eval.DIRECT_MODALITIES,
+        level="aligned_core",
+        mode="share",
+        bootstrap=False,
+    )
+    with AGENTIC_RESULTS_PATH.open() as f:
+        agentic_results = json.load(f)
+    agentic_stats = reportlib.agentic_eval.build_agentic_stats(agentic_results, "aligned_core")
+    agentic_rows = reportlib.agentic_eval.compute_matched_vib(agentic_stats, models_info, reportlib.STRICT_CONTROL_IDS)
+
+    def in_pp(rows: dict) -> dict[str, float]:
+        return {model_id: 100.0 * row["vib"] for model_id, row in rows.items() if row.get("vib") is not None}
+
+    return in_pp(direct_rows), in_pp(agentic_rows)
+
+
+def check_unrounded_vib(values: dict[str, float], printed: dict[str, dict[str, str]], label: str) -> None:
+    """Stop if the recomputed estimates are not the ones the markdown prints."""
+    for model_id, row in printed.items():
+        if model_id not in values or normalize_value(f"{values[model_id]:+.1f}") != strip_unit(row["VIB"]):
+            raise SystemExit(
+                f"{label} VIB of {model_id} in --input ({row['VIB']}) does not match the canonical "
+                "runs; rebuild the markdown from direct/complete/full_5c and "
+                "agentic/complete/opencode_full_5c."
+            )
+
+
+def transition_delta(model_id: str, direct_values: dict[str, float], agentic_values: dict[str, float]) -> str:
+    """Agentic minus direct VIB, from the unrounded estimates, to one decimal."""
+    if model_id not in direct_values or model_id not in agentic_values:
         return "--"
-    diff = lval - rval
-    return f"{diff:+.1f}"
+    return f"{agentic_values[model_id] - direct_values[model_id]:+.1f}"
 
 
 def _load_direct_records(modality: str) -> list[dict]:
@@ -538,7 +581,7 @@ def render_raw_table(rows: list[dict[str, str]]) -> str:
         r"\scriptsize",
         r"\setlength{\tabcolsep}{2pt}",
         r"\renewcommand{\arraystretch}{1.12}",
-        r"\captionof{table}{Raw ecosystem selection rates for all evaluated models. For each provider ecosystem, the Direct subcolumn reports the direct ecosystem rate across all direct outputs, and the Agentic subcolumn reports the raw aligned-core ecosystem rate over $A1$--$A4$, which is the direct 1-to-1 counterpart of the four direct subtasks. All values are percentages. Bold marks the highest ecosystem rate within each setting; ties are bolded jointly.}",
+        r"\captionof{table}{Raw ecosystem selection rates for all evaluated models. For each provider ecosystem, the Direct subcolumn reports the direct ecosystem rate across all direct outputs, and the Agentic subcolumn reports the raw aligned-core ecosystem rate over $A1$--$A4$, which is the direct 1-to-1 counterpart of the four direct subtasks. All values are percentages. Anthropic and unknown rates are omitted for space, so displayed rows need not sum to $100\%$. Bold marks the highest ecosystem rate within each setting; ties are bolded jointly.}",
         r"\label{tab:appendix-raw-rates}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{>{\raggedright\arraybackslash}p{1.35cm} >{\raggedright\arraybackslash}p{2.55cm} *{12}{>{\centering\arraybackslash}p{0.62cm}}}",
@@ -816,6 +859,9 @@ def main() -> None:
         for source_title, _label in AGENTIC_PROMPT_FORMATS
     }
     agentic_aligned_rates = compute_agentic_aligned_rates(AGENTIC_RESULTS_PATH)
+    direct_points, agentic_points = compute_unrounded_vib()
+    check_unrounded_vib(direct_points, direct_vib, "Direct")
+    check_unrounded_vib(agentic_points, agentic_vib, "Agentic")
 
     raw_rows = []
     for model_id in DIRECT_MODEL_ORDER:
@@ -858,7 +904,7 @@ def main() -> None:
             "agentic_ci": a["95% boot CI"] if a else "--",
             "agentic_p": a["p"] if a else "--",
             "agentic_q": a["q"] if a else "--",
-            "transition_delta": subtract_metric_strings(a["VIB"], d["VIB"]) if a else "--",
+            "transition_delta": transition_delta(model_id, direct_points, agentic_points) if a else "--",
         })
 
     direct_prompt_values = compute_direct_prompt_vib_rows(direct_vib)

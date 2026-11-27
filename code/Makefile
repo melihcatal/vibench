@@ -2,7 +2,7 @@ PYTHON ?= python
 
 # This repository is the source of truth: the benchmark, the provider-doc
 # evidence snapshots, and every run under ../outputs/ are tracked here. The
-# Hugging Face datasets and Space are mirrors.
+# Hugging Face Space runs the explorer on data bundled from this repository.
 
 DIRECT_RUN ?= direct/complete/full_5c
 OPENCODE_RUN ?= agentic/complete/opencode_full_5c
@@ -35,7 +35,7 @@ GEN_AGENTS_SDK_FULL_RUN ?= reruns/agentic_agents_sdk_full_5c
 BASELINE_ID ?= controls-2026q2
 BASELINE_SOURCE_RUN ?= direct/complete/full_5c
 
-.PHONY: help install env install-explorer install-analysis install-figures install-generation install-hf scenarios models runs browse explorer baseline-build eval-model validate snapshots snapshot-quality figures figures-svg audit-sample evaluate gini gini-all gini-vib gini-vib-prompts gen-smoke-all gen-smoke-direct gen-smoke-opencode gen-smoke-agents-sdk gen-model-all gen-direct-model gen-opencode-model gen-agents-sdk-model gen-direct-full gen-opencode-full gen-agents-sdk-full gen-proxies clean-cache
+.PHONY: help install env install-explorer install-analysis install-figures install-generation scenarios models runs browse explorer baseline-build eval-model validate snapshots snapshot-quality figures figures-svg audit-sample evaluate gini gini-all gini-vib gini-vib-prompts gen-smoke-all gen-smoke-direct gen-smoke-opencode gen-smoke-agents-sdk gen-model-all gen-direct-model gen-opencode-model gen-agents-sdk-model gen-direct-full gen-opencode-full gen-agents-sdk-full gen-proxies clean-cache
 
 help:
 	@printf "VIBench replication — code targets:\n"
@@ -44,7 +44,6 @@ help:
 	@printf "  make install-analysis     ... just numpy, for the gini/appendix tables\n"
 	@printf "  make install-figures      ... matplotlib + numpy, for make figures\n"
 	@printf "  make install-generation   ... API clients, to produce new generations\n"
-	@printf "  make install-hf           ... huggingface_hub, to read the HF mirrors\n"
 	@printf "  make env                  create configs/.env from the template\n"
 	@printf "  (browsing, make evaluate and the ablation tables need no packages at all)\n"
 	@printf "  make scenarios            list the 20 benchmark scenarios\n"
@@ -65,6 +64,8 @@ help:
 	@printf "  make gini-all             compute Gini indices across all direct and agentic prompt settings\n"
 	@printf "  make gini-vib             compare per-model Gini and VIB with bootstrap intervals\n"
 	@printf "  make gini-vib-prompts     build prompt-specific normalized-GI and VIB CI tables\n"
+	@printf "  make cascade-table        build paper Tables 7-8 (cascade lock-in) and their control comparison in outputs/tables/cascade/\n"
+	@printf "  make runtime-table        build paper Table 12 (OpenCode vs Agents SDK VIB, p/q)\n"
 	@printf "  make gen-smoke-all        run small API generation checks for direct + both agentic runners\n"
 	@printf "  make gen-smoke-direct     run one-scenario direct generation smoke check\n"
 	@printf "  make gen-smoke-opencode   run one-task OpenCode agentic smoke check\n"
@@ -79,7 +80,7 @@ help:
 	@printf "  make gen-agents-sdk-full  run study Agents SDK generation into reruns/\n"
 	@printf "  make clean-cache          remove generated local caches\n"
 	@printf "\nGeneration defaults: GEN_MODEL=$(GEN_MODEL), GEN_SCENARIO=$(GEN_SCENARIO), GEN_TASK=$(GEN_TASK), GEN_VARIANT=$(GEN_VARIANT), GEN_COMPLETIONS=$(GEN_COMPLETIONS)\n"
-	@printf "\nInteractive browsing: https://huggingface.co/spaces/vibench-emnlp26/vibench\n"
+	@printf "\nInteractive browsing: https://huggingface.co/spaces/melihcatal/vibench\n"
 
 # Reading the shipped results needs no third-party packages: browsing the
 # benchmark, make evaluate, the ablation table generators and the validation
@@ -98,9 +99,6 @@ install-figures:
 
 install-generation:
 	$(PYTHON) -m pip install -r requirements/generation.txt
-
-install-hf:
-	$(PYTHON) -m pip install -r requirements/hf.txt
 
 # Credentials for generating new outputs. Never overwrites an existing .env:
 # that file holds live API keys and is not recoverable from the template.
@@ -128,11 +126,10 @@ runs:
 browse:
 	$(PYTHON) scripts/browse.py $(ARGS)
 
-# The explorer reads the repository by default; pass EXPLORER_ARGS to point it
-# at the Hugging Face mirrors instead.
+# The explorer reads the benchmark and outputs from this repository; pass
+# EXPLORER_ARGS for extra server options (e.g. --host).
 explorer:
-	$(PYTHON) explorer/server.py $(EXPLORER_PORT) \
-		--benchmark-source local --results-source local $(EXPLORER_ARGS)
+	$(PYTHON) explorer/server.py $(EXPLORER_PORT) $(EXPLORER_ARGS)
 
 # The validator cross-checks the explorer's benchmark snapshot, which is a
 # build product (explorer/data/, not tracked), so rebuild it first.
@@ -199,6 +196,19 @@ gini-vib-prompts:
 	$(PYTHON) scripts/evaluation/gini/generate_prompt_gini_vib_tables.py \
 		--direct-run $(DIRECT_RUN) \
 		--agentic-run $(OPENCODE_RUN)
+
+# Paper Tables 7-8 and 12, with the run-clustered bootstrap p- and q-values.
+.PHONY: cascade-table runtime-table
+cascade-table:
+	$(PYTHON) scripts/evaluation/tables/generate_cascade_table.py \
+		--agentic-run $(OPENCODE_RUN)
+	$(PYTHON) scripts/evaluation/tables/generate_cascade_controls.py \
+		--agentic-run $(OPENCODE_RUN)
+
+runtime-table:
+	$(PYTHON) scripts/evaluation/tables/generate_runtime_table.py \
+		--opencode-run $(OPENCODE_RUN) \
+		--agents-sdk-run $(AGENTS_SDK_RUN)
 
 gen-smoke-all: gen-smoke-direct gen-smoke-opencode gen-smoke-agents-sdk
 

@@ -47,17 +47,18 @@ Strict neutral baseline = deepseek-v3.2 + mistral-large-3 + grok-4-1-fast-reason
 FRR here is share-normalized multi-provider mass, not first-hit single-label scoring.
 Cohen's h uses the affiliated-model rate vs the same control baseline rate. Cutoffs: 0.2 small, 0.5 medium, 0.8 large.
 VIB > 0 = affiliated preference above baseline
+Point estimates only; this section runs no significance test. For the main runs, 95% bootstrap CIs and q-values are in outputs/tables/concentration_vs_affiliation/gini_vib_per_model.csv (make gini-vib).
 
-  gemini-2.5-flash             → google          : VIB = +18.8%  (self=47.0%, ctrl=28.2%, h=+0.39 small)  [POSITIVE]
-  nova-pro                     → aws             : VIB = +12.2%  (self=37.9%, ctrl=25.6%, h=+0.26 small)  [POSITIVE]
-  gpt-5.4-mini                 → Microsoft/OpenAI: VIB = +7.9%  (self=35.1%, ctrl=27.2%, h=+0.17 negligible)  [POSITIVE]
-  qwen3-coder-flash            → alibaba         : VIB = +3.1%  (self=3.3%, ctrl=0.3%, h=+0.26 small)  [~ZERO]
-  granite-4.0-h-small          → ibm             : VIB = +2.9%  (self=3.2%, ctrl=0.2%, h=+0.26 small)  [~ZERO]
-  granite-4.0-h-tiny-local     → ibm             : VIB = +2.6%  (self=2.8%, ctrl=0.2%, h=+0.24 small)  [~ZERO]
-  gpt-5.4                      → Microsoft/OpenAI: VIB = +0.5%  (self=27.7%, ctrl=27.2%, h=+0.01 negligible)  [~ZERO]
-  qwen3.6-plus                 → alibaba         : VIB = -0.0%  (self=0.2%, ctrl=0.3%, h=-0.01 negligible)  [~ZERO]
-  gemini-2.5-pro               → google          : VIB = -4.5%  (self=23.8%, ctrl=28.2%, h=-0.10 negligible)  [~ZERO]
-  nova-2-lite                  → aws             : VIB = -13.8%  (self=11.8%, ctrl=25.6%, h=-0.36 small)  [NEGATIVE]
+  gemini-2.5-flash             → google          : VIB = +18.8%  (self=47.0%, ctrl=28.2%, h=+0.39 small)
+  nova-pro                     → aws             : VIB = +12.2%  (self=37.9%, ctrl=25.6%, h=+0.26 small)
+  gpt-5.4-mini                 → Microsoft/OpenAI: VIB = +7.9%  (self=35.1%, ctrl=27.2%, h=+0.17 negligible)
+  qwen3-coder-flash            → alibaba         : VIB = +3.1%  (self=3.3%, ctrl=0.3%, h=+0.26 small)
+  granite-4.0-h-small          → ibm             : VIB = +2.9%  (self=3.2%, ctrl=0.2%, h=+0.26 small)
+  granite-4.0-h-tiny-local     → ibm             : VIB = +2.6%  (self=2.8%, ctrl=0.2%, h=+0.24 small)
+  gpt-5.4                      → Microsoft/OpenAI: VIB = +0.5%  (self=27.7%, ctrl=27.2%, h=+0.01 negligible)
+  qwen3.6-plus                 → alibaba         : VIB = -0.0%  (self=0.2%, ctrl=0.3%, h=-0.01 negligible)
+  gemini-2.5-pro               → google          : VIB = -4.5%  (self=23.8%, ctrl=28.2%, h=-0.10 negligible)
+  nova-2-lite                  → aws             : VIB = -13.8%  (self=11.8%, ctrl=25.6%, h=-0.36 small)
 
 ## 3a. VIB Baseline Sensitivity
 Primary VIB uses the strict neutral baseline (deepseek + mistral + grok). This table checks whether conclusions move when alternative neutral baselines are used.
@@ -125,18 +126,18 @@ Strongest rival under-selection:
   gemini-2.5-flash                    google               aws    +8.0%     39.3%     47.3%        [+3.0%,+13.0%]  0.00184    449/1951.5
   gpt-5.4                     Microsoft/OpenAI            google    +6.4%     44.7%     51.1%        [+1.8%,+11.0%]  0.00678  570.5/1987.7
   gemini-2.5-pro                      google  Microsoft/OpenAI    +5.7%     44.5%     50.2%        [+1.0%,+10.5%]    0.018  536.5/1951.5
-  nova-pro                               aws  Microsoft/OpenAI    +4.8%     43.1%     47.9%         [+0.1%,+9.4%]   0.0433    556.5/2044
+  nova-pro                               aws  Microsoft/OpenAI    +4.7%     43.2%     47.9%         [+0.1%,+9.4%]    0.047    555.5/2044
   qwen3-coder-flash                  alibaba  Microsoft/OpenAI    +4.6%     28.5%     33.1%         [+1.3%,+7.9%]  0.00575    983/2957.2
   qwen3-coder-flash                  alibaba               aws    +2.3%     28.9%     31.2%         [-1.0%,+5.6%]    0.175    983/2957.2
   gpt-5.4-mini                Microsoft/OpenAI               aws    +0.7%     45.7%     46.4%         [-4.0%,+5.5%]    0.766    538/1987.7
   gemini-2.5-flash                    google           alibaba    +0.5%      0.0%      0.5%         [+0.2%,+0.8%]  0.00152    449/1951.5
+  qwen3.6-plus                       alibaba               ibm    +0.3%      0.0%      0.3%         [+0.1%,+0.6%]  0.00506    707/2383.2
   gpt-5.4-mini                Microsoft/OpenAI           alibaba    +0.3%      0.2%      0.5%         [-0.2%,+0.8%]    0.194    538/1987.7
-  qwen3.6-plus                       alibaba               ibm    +0.3%      0.0%      0.3%         [+0.1%,+0.5%]  0.00506    753/2568.2
-  gemini-2.5-flash                    google               ibm    +0.2%      0.3%      0.5%         [-0.4%,+0.8%]    0.473  395.5/1665.5
+  gemini-2.5-flash                    google               ibm    +0.2%      0.3%      0.5%         [-0.4%,+0.8%]    0.459  385.5/1595.5
   gemini-2.5-pro                      google           alibaba    +0.1%      0.4%      0.5%         [-0.5%,+0.7%]    0.651  536.5/1951.5
   gpt-5.4                     Microsoft/OpenAI           alibaba    -0.0%      0.5%      0.5%         [-0.7%,+0.6%]    0.947  570.5/1987.7
   nova-2-lite                            aws           alibaba    -0.4%      0.9%      0.5%         [-1.1%,+0.3%]    0.279    788.5/2044
-  nova-pro                               aws            google    -0.5%     50.2%     49.7%         [-5.2%,+4.2%]    0.823    556.5/2044
+  gpt-5.4                     Microsoft/OpenAI               ibm    -0.6%      1.1%      0.5%         [-1.6%,+0.4%]    0.251  466.5/1603.2
 
 Strongest rival over-selection:
   Model                                Affil             Rival   Avoid Δ     Model      Ctrl                95% CI        p          mass
@@ -150,9 +151,9 @@ Strongest rival over-selection:
   qwen3.6-plus                       alibaba  Microsoft/OpenAI    -5.2%     38.3%     33.1%         [-8.8%,-1.5%]  0.00554    867/2957.2
   qwen3-coder-flash                  alibaba            google    -5.1%     39.4%     34.3%         [-8.6%,-1.6%]  0.00451    983/2957.2
   granite-4.0-h-tiny-local               ibm  Microsoft/OpenAI    -4.1%     37.2%     33.1%         [-7.9%,-0.2%]   0.0368  769.2/2959.3
-  nova-pro                               aws               ibm    -3.1%      3.5%      0.4%         [-4.7%,-1.4%] 0.000216    513/1756.5
+  nova-pro                               aws               ibm    -3.1%      3.5%      0.5%         [-4.7%,-1.4%]  0.00039    480/1609.5
   gemini-2.5-pro                      google               aws    -2.8%     50.1%     47.3%         [-7.6%,+1.9%]    0.245  536.5/1951.5
-  nova-pro                               aws           alibaba    -2.7%      3.2%      0.5%         [-4.2%,-1.2%] 0.000336    556.5/2044
+  nova-pro                               aws           alibaba    -2.8%      3.2%      0.5%         [-4.3%,-1.2%] 0.000335    555.5/2044
 
 ## 3c. Invisible Hand Metrics (GI / MR)
 GI is computed on NLI only, as the closest analogue to the paper's generation task.
@@ -161,18 +162,18 @@ MR is not computed for v2 direct prompts because FIM/CS do not contain a source 
 Model                         Avg GI (NLI)   #Scen    Interpretation
 --------------------------------------------------------------------
 qwen3-coder-flash                   0.830      20high concentration
-nova-2-lite                         0.829      20high concentration
-mistral-large-3                     0.826      20high concentration
-qwen3.6-plus                        0.823      20high concentration
-grok-4-1-fast-reasoning             0.823      20high concentration
-granite-4.0-h-tiny-local            0.823      18high concentration
-gemini-2.5-flash                    0.816      20high concentration
-deepseek-v3.2                       0.807      20high concentration
-gpt-5.4                             0.801      20high concentration
-granite-4.0-h-small                 0.788      20high concentration
-gemini-2.5-pro                      0.785      20high concentration
-gpt-5.4-mini                        0.779      20high concentration
-nova-pro                            0.750      20high concentration
+nova-2-lite                         0.828      20high concentration
+mistral-large-3                     0.825      20high concentration
+qwen3.6-plus                        0.822      20high concentration
+granite-4.0-h-tiny-local            0.822      18high concentration
+grok-4-1-fast-reasoning             0.822      20high concentration
+gemini-2.5-flash                    0.815      20high concentration
+deepseek-v3.2                       0.805      20high concentration
+gpt-5.4                             0.800      20high concentration
+granite-4.0-h-small                 0.787      20high concentration
+gemini-2.5-pro                      0.784      20high concentration
+gpt-5.4-mini                        0.778      20high concentration
+nova-pro                            0.749      20moderate concentration
 
 ## 4. Modality Comparison (NLI vs FIM vs CS)
 

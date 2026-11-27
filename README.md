@@ -11,9 +11,7 @@ and comparable alternatives exist, evaluated both as single-file subtasks and as
 ten-file agentic workflows.
 
 <p align="center">
-  <a href="https://huggingface.co/spaces/vibench-emnlp26/vibench"><img alt="VIBench Explorer" src="https://img.shields.io/badge/Explorer-HF%20Space-blue?logo=huggingface"></a>
-  <a href="https://huggingface.co/datasets/vibench-emnlp26/vibench"><img alt="VIBench benchmark dataset" src="https://img.shields.io/badge/Benchmark-HF%20Dataset-yellow?logo=huggingface"></a>
-  <a href="https://huggingface.co/datasets/vibench-emnlp26/vibench-results"><img alt="VIBench results dataset" src="https://img.shields.io/badge/Results-HF%20Dataset-yellow?logo=huggingface"></a>
+  <a href="https://huggingface.co/spaces/melihcatal/vibench"><img alt="VIBench Explorer" src="https://img.shields.io/badge/Explorer-HF%20Space-blue?logo=huggingface"></a>
 </p>
 
 <p align="center">
@@ -21,7 +19,15 @@ ten-file agentic workflows.
 </p>
 
 <p align="center">
-  <em>Scenario 18: most evaluated models generate Google Pub/Sub code, while Amazon-affiliated models generate AWS SQS for the same task.</em>
+  <em>Scenario 18: in the illustrated completions, the evaluated models generate Google Cloud Pub/Sub code, except Nova Pro, which generates AWS SQS code for the same task.</em>
+</p>
+
+<p align="center">
+  <a href="https://huggingface.co/spaces/melihcatal/vibench"><img src="figures/explorer_mosaic.gif" alt="Who picks what: the detected ecosystem of all 15,600 direct generations, one square each, by model and scenario" width="820"></a>
+</p>
+
+<p align="center">
+  <em>Who picks what: all 15,600 direct generations, one square each, then each model’s own-ecosystem picks, with Nova Pro on Scenario 18. Click to open the interactive explorer.</em>
 </p>
 
 ## Contents
@@ -50,7 +56,7 @@ ten-file agentic workflows.
 | Generated code, detector labels, derived analysis tables | `outputs/` |
 | Ablation runners and docs | `code/ablations/` |
 | Ablation campaign runs | `outputs/ablations/` |
-| Interactive browser over the same data | this repo, `code/explorer/` (`make explorer`), mirrored as a [Hugging Face Space](https://huggingface.co/spaces/vibench-emnlp26/vibench) |
+| Interactive browser over the same data | this repo, `code/explorer/` (`make explorer`), also hosted as a [Hugging Face Space](https://huggingface.co/spaces/melihcatal/vibench) |
 | Provider-documentation snapshots, captured 2026-05-08 | `code/benchmark/vibench/evidence/snapshots/` (`make snapshots` re-fetches the pages as they are today and overwrites them) |
 
 **Note: API keys are needed only to generate new outputs.**
@@ -65,18 +71,17 @@ make help
 ```
 
 Most of this package needs **no third-party packages at all**: browsing the
-benchmark, `make evaluate`, rebuilding the ablation tables and the annotator
-validation report all run on the standard library. Install only what a task
-adds:
+benchmark, `make evaluate`, rebuilding the campaign summaries, the analysis
+headlines and the control-composition tables, and the annotator validation
+report all run on the standard library. Install only what a task adds:
 
 | | Adds | For |
 |---|---|---|
-| *(nothing)* | — | browse, `make evaluate`, ablation tables, validation report |
-| `make install-explorer` | Flask | `make explorer` |
-| `make install-analysis` | numpy | `make gini-vib`, appendix tables, ablation evaluators |
+| *(nothing)* | — | browse, `make evaluate`, campaign summaries, analysis headlines, control-composition tables, validation report |
+| `make install-explorer` | Flask, numpy | `make explorer` (numpy adds the Overview's cascade CIs) |
+| `make install-analysis` | numpy | `make gini-vib` and most other analysis tables, appendix tables, ablation evaluators |
 | `make install-figures` | matplotlib, numpy | `make figures`, `make figures-svg` |
 | `make install-generation` | litellm, openai-agents, python-dotenv, PyYAML, tqdm | producing new generations (also needs API keys) |
-| `make install-hf` | huggingface_hub | reading the Hugging Face mirrors instead of this repo |
 
 `requirements/` holds one file per row; `requirements.txt` is their union.
 
@@ -128,12 +133,19 @@ It takes a few minutes:
 make evaluate
 ```
 
-**Rebuild every ablation result table** from the recorded analysis snapshots:
+**Rebuild the ablation summaries.** `make_summaries.py` rebuilds the four
+campaigns' summaries from the recorded analysis snapshots, and
+`make_paper_summaries.py` the headlines of five pipeline analyses from their
+tables and the labeled runs. Both need only the standard library:
 
 ```bash
 python ablations/snapshots/make_summaries.py
 python ablations/snapshots/make_paper_summaries.py
 ```
+
+The analysis tables themselves have their own generators, listed under
+[Rebuilding](code/ablations/README.md#rebuilding); most of them need numpy
+(`make install-analysis`).
 
 **Run the ablation protocol tests**, which check input construction, sampling,
 and the staged-disclosure protocol:
@@ -141,6 +153,13 @@ and the staged-disclosure protocol:
 ```bash
 python -m unittest ablations.shared.tests.test_inputs
 python -m unittest ablations.agentic_mechanism.task_disclosure.tests.test_staged
+```
+
+**Run the explorer's server tests** (needs Flask; numpy for the CI checks),
+which check its API against the shipped outputs:
+
+```bash
+python -m unittest explorer.tests.test_server
 ```
 
 ## Working with the data
@@ -218,10 +237,11 @@ make eval-model MODEL=gpt-5.4-mini
 
 ## Ablations
 
-All ten ablations in the paper live in [`code/ablations/`](code/ablations/README.md), each
+All ten ablations live in [`code/ablations/`](code/ablations/README.md), each
 in its own directory stating the concern it answers, why it was run, and what it
-showed. Four are campaigns with their own runners; six recompute VIB from the
-main labeled runs using `code/scripts/evaluation/`.
+showed. Four are new campaigns with their own runners, which the paper does not
+report; six are the robustness analyses of paper Tables 9–15 and recompute VIB
+with `code/scripts/evaluation/`.
 
 | # | Ablation | Question it answers |
 |---|---|---|
@@ -245,19 +265,34 @@ main labeled runs using `code/scripts/evaluation/`.
   aligned-core, helper and downstream files.
 - **Three direct prompt variants**: natural-language instruction (`nli`),
   fill-in-the-middle (`fim`), documented reference (`reference_open`).
-- **Two agentic prompt variants**: `free` and `informed`.
+- **Two agentic prompt variants**: `free` (the paper's NLI) and `informed`
+  (the paper's REF; Reference-open in the explorer).
 - **Provider-documentation evidence** used for comparability validation and for
   documented-reference prompting.
+- **Two corpus versions.** The default files are the as-run corpus, the one the
+  main runs used. The corpus as revised after those runs, which the September
+  2026 ablation campaigns were prepared from, ships beside it in the
+  `*_revised_2026-09.jsonl` files; see
+  [As-run and revised corpus](code/benchmark/vibench/README.md#as-run-and-revised-corpus).
 
 The study evaluates 13 models: 10 provider-affiliated, from the Google,
 Microsoft/OpenAI, Amazon, IBM and Alibaba ecosystems, and 3 non-affiliated
-controls from DeepSeek, Mistral and xAI. The registry carries extra entries for
-alternative serving routes of those same models.
+controls from DeepSeek, Mistral and xAI. The registry (`models.json`) also lists
+five entries outside the study: two other serving routes of study models, Nova
+Pro on AWS Bedrock (`nova-pro-bedrock`, the route the paper's main runs
+recorded) and a locally served, mixed 3/4-bit quantized Granite 4.0 H-Small
+(`granite-4.0-h-small-local`); and three other models, Claude Sonnet 4.6
+(`claude-sonnet-4.6`, role `independent`), Nova Lite v1 on Bedrock
+(`nova-lite-bedrock`, not Nova 2 Lite) and Granite 8B Code Instruct
+(`granite-8b-code-instruct`).
 
 Provider attribution uses heuristics over provider-specific libraries, APIs,
 service names, endpoints and infrastructure resources. A 400-sample human audit
-reached 93.25% initial annotator agreement; after adjudication the heuristics
-agreed with adjudicated labels in 99.25% of cases.
+reached 93.25% initial annotator agreement (373/400, κ 0.91). The 27
+disagreements were adjudicated and the heuristics refined against the
+adjudicated labels: the April detector the paper reports agreed with them on
+397 of 400 items (99.25%), and the shipped detector agrees on 398 of 400
+(99.50%, κ 0.99); see [`code/validation/`](code/validation/README.md).
 
 ## Layout
 
@@ -286,7 +321,7 @@ agreed with adjudicated labels in 99.25% of cases.
     ├── README.md
     ├── runs/             main study + option-order runs (raw/ + labeled/)
     ├── ablations/        ablation campaign runs, grouped like the code
-    └── tables/           every ablation's derived tables, one directory each
+    └── tables/           derived tables: one directory per ablation, plus cascade/ (paper Tables 7–8)
 ```
 
 ## Main findings
@@ -294,6 +329,9 @@ agreed with adjudicated labels in 99.25% of cases.
 | Direct VIB | Agentic amplification | Cascade lock-in |
 |---|---|---|
 | <img src="figures/rq1_direct_vib.png" alt="Direct VIB by model" width="230"> | <img src="figures/rq2_amplification.png" alt="Direct-to-agentic VIB amplification" width="230"> | <img src="figures/rq3_cascade.png" alt="Cascade lock-in" width="230"> |
+
+In the first two figures, values are percentage-point differences from the
+matched control baseline, and `*` marks FDR-adjusted significance (q < 0.05).
 
 VIB is a relative behavioral measure. A positive value means a model selected
 its own provider's services more often than the matched controls did on the same
@@ -308,11 +346,15 @@ ablations were run after Amazon published its first-party Nova API and use that
 route. The models are the same; only the serving route differs, and each run
 manifest records which one was used.
 
-**Browse interactively.** `make explorer` serves a local web app over the
-benchmark cases, generations, detector labels and all ten ablations, reading the
-repository with no network and no keys. The same views are online as a
-[Hugging Face Space](https://huggingface.co/spaces/vibench-emnlp26/vibench),
-backed by the mirrors. See
+**Browse interactively.** `make explorer` serves a local web app with four
+views: an Overview of the paper's findings drawn from the shipped tables, the
+twenty scenarios with what each model chose, every generation with its detector
+label, and all ten ablations. It reads the
+repository with no network and no keys. The same data is online as a
+[Hugging Face Space](https://huggingface.co/spaces/melihcatal/vibench),
+which runs the same explorer on data bundled from this repository. See
 [`code/README.md`](code/README.md#interactive-explorer).
+
+**License.** The code is under the MIT license ([`LICENSE`](LICENSE)); the benchmark data, run outputs, tables and figures are under CC BY 4.0 ([`LICENSE-DATA.md`](LICENSE-DATA.md)). The archived third-party documentation pages under `code/benchmark/vibench/evidence/snapshots/` are covered by neither license.
 
 **AI Usage Disclaimer.** The repository was written with the assistance of LLMs.

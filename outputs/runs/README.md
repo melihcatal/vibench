@@ -16,7 +16,7 @@ that config writes back to the same place.
 |---|---|---|
 | `direct/complete/full_5c` | 13 models x 20 scenarios x 4 subtasks x 3 prompt variants x 5 completions = 15,600 generations | the direct results |
 | `agentic/complete/opencode_full_5c` | 10 models x 20 workflows x 2 prompt variants x 5 completions = 2,000 sessions | the agentic results |
-| `agentic/complete/agents_sdk_full_5c` | 9 models, same workflow grid, on the OpenAI Agents SDK | the runtime-robustness check (paper Table 12) |
+| `agentic/complete/agents_sdk_full_5c` | 9 models x 20 workflows x 2 prompt variants x 5 completions = 1,800 sessions, plus 18 DeepSeek-V3.2 sessions (S01, S02, S19), on the OpenAI Agents SDK: 1,818 sessions | the runtime-robustness check (paper Table 12) |
 
 ## variants/ — reduced-grid config variants
 

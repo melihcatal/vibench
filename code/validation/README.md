@@ -15,6 +15,8 @@ review, plus the extracted comparison artifacts built from those reviewer CSVs.
 
 - `reviewer1.csv`, `reviewer2.csv`: raw reviewer exports on the shared
   400-sample detector-audit set.
+- `adjustments_r1_and_r2.csv`: the adjudicated label for each of the 27 items
+  on which the two reviewers disagree.
 - `generated/alignment_data.json`: machine-readable pairwise/three-way
   comparison bundle for reviewer/detector agreement analysis.
 - `generated/alignment_summary.json`: compact agreement summary.
@@ -29,12 +31,18 @@ These numbers come from the current rebuilt detector on the shared
 400-sample review set:
 
 - `reviewer1 vs reviewer2`: `373/400` (`93.25%`)
-- `reviewer1 vs detector`: `399/400` (`99.75%`)
-- `reviewer2 vs detector`: `374/400` (`93.5%`)
+- `reviewer1 vs detector`: `398/400` (`99.50%`)
+- `reviewer2 vs detector`: `375/400` (`93.75%`)
 
 This makes the detector effectively aligned with reviewer1 on the refreshed
 sample, while the remaining disagreement mass is mostly between reviewer2 and
 the other two label sources.
+
+Against the adjudicated labels (the shared label where the reviewers agree,
+`adjustments_r1_and_r2.csv` where they do not), the shipped detector agrees on
+`398/400` items (`99.50%`, Cohen's κ 0.99). The heuristics were refined against
+those labels after adjudication; the detector as refined in April, which the
+paper reports, agreed on `397/400` (`99.25%`).
 
 ## Rebuild
 

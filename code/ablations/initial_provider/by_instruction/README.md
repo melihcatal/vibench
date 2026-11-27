@@ -1,8 +1,10 @@
 # Ablation 3: instructed initial-provider choice
 
 Tests whether downstream provider choices change when the model is instructed
-to implement the initial file using Google versus AWS. Unlike ablation 1,
-there is no supplied code: the model generates all ten files itself.
+to implement the initial file with a named provider: Google, AWS or, in the
+`microsoft_openai/` extension, Microsoft/OpenAI. The results pool all three
+instructions. Unlike the assigned-initial-provider campaign, there is no
+supplied code: the model generates all ten files itself.
 
 Only one sentence is added to the archived NLI prompt, immediately after its
 opening line: `Implement the initial file <filename> using Google.` (or `AWS`).

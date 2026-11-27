@@ -1,0 +1,243 @@
+/* =====================================================================
+   Scenarios views (#/scenarios, #/scenarios/<Sxx>). The page head, search field, panels, chips,
+   prompt boxes, mini bars, the file map, the code view,
+   collapsibles and tables are shared and live in style.css. Built by js/views/scenarios.js.
+   Every rule is scoped to the view's section with :where(#view-scenarios), which adds no specificity: the
+   short class names used here (.rec, .tool, .kv, .keys …) cannot leak into the other views, and the
+   cascade against style.css is the same as unscoped.
+   ===================================================================== */
+
+/* ---------- index: page head while the data loads ---------- */
+/* One 12 px bar per line of the copy it stands in for, on the paragraph's own line height, so the cards below do not
+   move when the copy arrives: 4 lines wide, up to 8 on the narrowest phones (measured on the rendered copy).
+   The block is as wide as the paragraph will be (72ch, or the row when narrower), so the filter and legend wrap
+   below the intro at the same widths before and after the copy arrives. */
+:where(#view-scenarios) .page-head .sub-skel { display: grid; width: 72ch; max-width: 100%; row-gap: calc(1.55em - 12px); padding: calc((1.55em - 12px) / 2) 0; }
+:where(#view-scenarios) .page-head .sub-skel .skel-line { margin: 0; width: 100%; max-width: 100%; }
+:where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(even) { width: 96%; }
+:where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(n+5) { display: none; }
+:where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(4) { width: 62%; }
+
+/* ---------- index: card grid ---------- */
+:where(#view-scenarios) .sc-top-note { display: grid; gap: var(--s3); }
+:where(#view-scenarios) .sc-top-note:not(:empty) { margin-bottom: var(--s5); }
+:where(#view-scenarios) .sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s4); }
+:where(#view-scenarios) .sc-grid > li { display: flex; min-width: 0; }
+:where(#view-scenarios) .sc-grid > li > .sc-card { flex: 1 1 auto; min-width: 0; }
+:where(#view-scenarios) .sc-grid > li.sc-empty { grid-column: 1 / -1; display: block; }
+:where(#view-scenarios) .sc-card { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px; text-decoration: none; color: inherit; transition: transform var(--t-med) var(--ease), box-shadow var(--t-med) var(--ease), border-color var(--t-med); }
+:where(#view-scenarios) a.sc-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--line-2); }
+:where(#view-scenarios) .sc-card.sk { min-height: 204px; justify-content: center; }
+:where(#view-scenarios) .sc-card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+:where(#view-scenarios) .sc-card .fam { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-12); font-weight: 600; color: var(--muted); min-width: 0; white-space: nowrap; }
+:where(#view-scenarios) .sc-card .fam-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:where(#view-scenarios) .sc-id { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-13); padding: 1px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); flex: none; }
+:where(#view-scenarios) .sc-card .sc-t { font-size: var(--fs-16); font-weight: 600; letter-spacing: -.01em; line-height: 1.3; min-height: 2.6em; }
+:where(#view-scenarios) .sc-card .sc-body { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
+:where(#view-scenarios) .sc-card .neutral { font-size: var(--fs-12); color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+:where(#view-scenarios) .sc-card .neutral b { color: var(--ink-2); font-weight: 600; }
+:where(#view-scenarios) .avail { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+:where(#view-scenarios) .avail .dot { flex: none; }
+:where(#view-scenarios) .avail .more { font-size: var(--fs-12); color: var(--muted); font-weight: 500; margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+:where(#view-scenarios) .minicap { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-12); color: var(--muted); }
+:where(#view-scenarios) .minicap b { color: var(--ink); font-weight: 600; }
+
+/* A table that scrolls sideways keeps its first column (the model, the file key) in view. */
+:where(#view-scenarios) .tbl-wrap.scrolls table.data th:first-child,
+:where(#view-scenarios) .tbl-wrap.scrolls table.data td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: inset -1px 0 0 var(--line); }
+:where(#view-scenarios) .tbl-wrap.scrolls table.data th:first-child { z-index: 2; background: var(--surface-2); }
+:where(#view-scenarios) .tbl-wrap.scrolls table.data tr.strong td:first-child { background: var(--surface-2); }
+
+/* ---------- detail: rail + main stack ---------- */
+:where(#view-scenarios) .sc-layout { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: var(--s6); padding-top: var(--s6); align-items: start; }
+:where(#view-scenarios) .sc-rail { position: sticky; top: 76px; max-height: calc(100vh - 92px); display: flex; flex-direction: column; overflow: hidden; }
+:where(#view-scenarios) .sc-rail .rail-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 8px; gap: 8px; }
+:where(#view-scenarios) .sc-rail .rail-h b { font-size: var(--fs-14); font-weight: 600; }
+:where(#view-scenarios) .sc-rail .rail-h span { font-size: var(--fs-12); color: var(--muted); }
+:where(#view-scenarios) .sc-rail .search { margin: 0 12px 8px; min-width: 0; height: 36px; flex: none; }
+:where(#view-scenarios) .sc-rail nav { overflow: auto; padding: 0 8px 12px; min-height: 0; overscroll-behavior: contain; position: relative; }
+:where(#view-scenarios) .sc-rail .rail-sk { padding: 8px 16px 16px; }
+:where(#view-scenarios) .sc-rail .empty { padding: var(--s6) var(--s3); }
+:where(#view-scenarios) .idx-fam { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 12px 8px 4px; }
+:where(#view-scenarios) .idx-item { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 1px 8px; padding: 7px 8px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink-2); align-items: center; position: relative; }
+:where(#view-scenarios) .idx-item:hover { background: var(--surface-2); }
+:where(#view-scenarios) .idx-item[aria-current="page"] { background: var(--surface-3); color: var(--ink); }
+:where(#view-scenarios) .idx-item[aria-current="page"]::before { content: ""; position: absolute; left: -4px; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--ink); }
+:where(#view-scenarios) .idx-item .id { font-family: var(--font-mono); font-size: var(--fs-12); font-weight: 600; color: var(--muted); grid-row: span 2; align-self: start; padding-top: 1px; }
+:where(#view-scenarios) .idx-item[aria-current="page"] .id { color: var(--ink); }
+:where(#view-scenarios) .idx-item .t { font-size: var(--fs-13); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+:where(#view-scenarios) .idx-item .avail .dot { width: 6px; height: 6px; }
+:where(#view-scenarios) .idx-item .avail .more { font-size: 11px; }
+:where(#view-scenarios) .sc-switch { display: none; }
+:where(#view-scenarios) .sc-switch summary { padding: 13px 16px; }
+:where(#view-scenarios) .sc-switch .sw-id { font-weight: 700; flex: none; }
+:where(#view-scenarios) .sc-switch .sw-t { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(#view-scenarios) .sc-switch .sw-body { border-top: 1px solid var(--line); padding: 10px 8px 10px; }
+:where(#view-scenarios) .sc-switch .search { margin: 0 4px 6px; min-width: 0; height: 36px; }
+:where(#view-scenarios) .sc-switch nav { max-height: 60vh; overflow: auto; padding: 0 4px 4px 8px; overscroll-behavior: contain; position: relative; }
+:where(#view-scenarios) .sc-main { display: grid; gap: var(--s5); min-width: 0; }
+:where(#view-scenarios) .sc-main > * { min-width: 0; }
+
+/* header card */
+:where(#view-scenarios) .sc-hero { padding: var(--s8); position: relative; overflow: hidden; }
+:where(#view-scenarios) .crumbs { display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); color: var(--muted); font-weight: 500; flex-wrap: wrap; min-width: 0; }
+:where(#view-scenarios) .crumbs a { color: var(--muted); text-decoration: none; }
+:where(#view-scenarios) .crumbs a:hover { color: var(--ink); text-decoration: underline; }
+:where(#view-scenarios) .crumbs svg { width: 13px; height: 13px; flex: none; }
+:where(#view-scenarios) .sc-top { display: flex; justify-content: space-between; gap: var(--s4); align-items: center; }
+:where(#view-scenarios) .pager { display: inline-flex; gap: 6px; align-items: center; flex: none; }
+:where(#view-scenarios) .pager .lbl-p { font-size: var(--fs-12); color: var(--muted); font-family: var(--font-mono); }
+:where(#view-scenarios) .pager .icon-btn.off { opacity: .4; }
+:where(#view-scenarios) .sc-title { display: flex; align-items: flex-start; gap: 14px; margin-top: var(--s4); }
+:where(#view-scenarios) .sc-title .big-id { font-family: var(--font-mono); font-size: 20px; font-weight: 700; padding: 5px 11px; border-radius: 10px; background: var(--inverse); color: var(--on-inverse); letter-spacing: -.02em; flex: none; margin-top: 1px; }
+:where(#view-scenarios) .sc-title h1 { font-size: 40px; line-height: 1.08; letter-spacing: -.02em; font-weight: 700; min-width: 0; flex: 1 1 auto; overflow-wrap: break-word; }
+:where(#view-scenarios) .sc-title h1:focus { outline: none; }
+:where(#view-scenarios) .sc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--s4); }
+:where(#view-scenarios) .sc-note { margin-top: var(--s4); color: var(--ink-2); font-size: var(--fs-14); max-width: 75ch; }
+:where(#view-scenarios) .sc-note i { color: var(--muted); font-style: normal; font-size: var(--fs-12); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; }
+:where(#view-scenarios) .offer { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: var(--s5); }
+:where(#view-scenarios) .offer > div { padding: 10px 12px 11px; border-radius: var(--r-md); background: color-mix(in srgb, var(--c) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 26%, var(--surface)); min-width: 0; position: relative; }
+:where(#view-scenarios) .offer > div::before { content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--c); }
+:where(#view-scenarios) .offer > div.off { background: var(--surface-2); border-style: dashed; border-color: var(--line-3); }
+:where(#view-scenarios) .offer > div.off::before { display: none; }
+:where(#view-scenarios) .offer .e { font-size: var(--fs-12); font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+:where(#view-scenarios) .offer .s { font-size: var(--fs-12); color: var(--ink-2); margin-top: 3px; line-height: 1.35; overflow-wrap: anywhere; }
+:where(#view-scenarios) .offer > div.off .s { color: var(--muted); }
+:where(#view-scenarios) .sc-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: var(--s5); }
+
+/* what the models chose */
+:where(#view-scenarios) .insight { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-13); color: var(--ink-2); }
+:where(#view-scenarios) .insight svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--ink); }
+:where(#view-scenarios) .insight b { color: var(--ink); font-weight: 600; }
+:where(#view-scenarios) .glance { display: grid; gap: 8px; }
+:where(#view-scenarios) .glance-h { display: flex; justify-content: space-between; gap: 4px 12px; font-size: var(--fs-12); color: var(--muted); flex-wrap: wrap; }
+:where(#view-scenarios) .glance-h b { color: var(--ink); font-weight: 600; }
+:where(#view-scenarios) .tallbar { display: flex; gap: 2px; height: 28px; border-radius: 6px; overflow: hidden; }
+:where(#view-scenarios) .tallbar i { display: flex; align-items: center; padding-left: 8px; height: 100%; background: var(--c); color: var(--on); font-style: normal; font-size: var(--fs-12); font-weight: 600; border-radius: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
+:where(#view-scenarios) .tallbar i.bg-unknown { background: var(--hatch-unknown); }
+:where(#view-scenarios) .choices-panel > .insight { margin-top: 12px; }
+:where(#view-scenarios) .choices-panel > .legend { margin-top: 14px; }
+:where(#view-scenarios) .choices-panel > .chart { margin-top: 10px; }
+:where(#view-scenarios) .choices-panel > .tbl-wrap { margin-top: 14px; }
+:where(#view-scenarios) .choices-panel > .fig-c { margin-top: 14px; }
+:where(#view-scenarios) .choices-panel > .errbox { margin-top: 4px; }
+:where(#view-scenarios) .choices-panel .fig-c a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 2px; }
+:where(#view-scenarios) .sc-strips a { cursor: pointer; }
+:where(#view-scenarios) .sc-strips a:focus, :where(#view-scenarios) .sc-strips a:focus-visible { outline: none; }
+:where(#view-scenarios) .sc-strips a:focus-visible .hit-ring { stroke: var(--focus); }
+
+/* direct subtasks */
+:where(#view-scenarios) .subtasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+:where(#view-scenarios) .subtask { border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+:where(#view-scenarios) .subtask .st-h { display: flex; align-items: center; gap: 10px; min-width: 0; }
+:where(#view-scenarios) .subtask .st-l { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--inverse); color: var(--on-inverse); font-weight: 700; font-size: var(--fs-13); font-family: var(--font-mono); flex: none; }
+:where(#view-scenarios) .subtask .st-f { font-family: var(--font-mono); font-size: var(--fs-13); font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+:where(#view-scenarios) .subtask .st-id { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--muted); flex: none; }
+:where(#view-scenarios) .subtask .st-d { font-size: var(--fs-13); color: var(--ink-2); }
+:where(#view-scenarios) .subtask .fim { display: grid; gap: 8px; min-width: 0; }
+
+/* agentic workflow */
+:where(#view-scenarios) .ag-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+:where(#view-scenarios) .ce-chip .avail { margin-left: 2px; }
+:where(#view-scenarios) .comp-map { margin-top: var(--s5); }
+:where(#view-scenarios) .comp-map .ag-def { font-size: var(--fs-13); color: var(--ink-2); margin-bottom: 10px; max-width: 86ch; }
+:where(#view-scenarios) .comp-map .ag-def b { color: var(--ink); font-weight: 600; }
+:where(#view-scenarios) table.data.comp td.wrap { white-space: normal; min-width: 240px; color: var(--ink-2); }
+:where(#view-scenarios) table.data.comp td.file { min-width: 220px; }
+:where(#view-scenarios) table.data.comp .file-cell { display: grid; gap: 2px; }
+:where(#view-scenarios) table.data.comp .file-cell .mono { color: var(--ink); font-weight: 600; }
+:where(#view-scenarios) table.data.comp .cd { font-size: var(--fs-12); color: var(--muted); line-height: 1.4; }
+:where(#view-scenarios) table.data.comp .k { font-weight: 700; font-size: 11.5px; }
+:where(#view-scenarios) table.data.comp .mono { font-size: 12px; }
+:where(#view-scenarios) table.data.comp .src-cell a { color: var(--ink); font-weight: 600; text-underline-offset: 2px; }
+:where(#view-scenarios) table.data.comp .yes, :where(#view-scenarios) table.data.comp .no { display: inline-flex; align-items: center; gap: 4px; }
+:where(#view-scenarios) table.data.comp .no { color: var(--muted); }
+:where(#view-scenarios) table.data.comp td svg { width: 13px; height: 13px; flex: none; }
+
+/* provider tool cards and documentation evidence */
+:where(#view-scenarios) .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); }
+:where(#view-scenarios) .tool { border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+:where(#view-scenarios) .tool .band { height: 5px; background: var(--c); }
+:where(#view-scenarios) .tool .tb { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+:where(#view-scenarios) .tool .th { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+:where(#view-scenarios) .tool .th .chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:where(#view-scenarios) .tool .tn { font-weight: 600; font-size: var(--fs-15); line-height: 1.3; }
+:where(#view-scenarios) .tool .ts { font-size: var(--fs-12); color: var(--muted); }
+:where(#view-scenarios) .tool.off { background: var(--surface-2); border: 1.5px dashed var(--line-3); }
+:where(#view-scenarios) .tool.off .band { display: none; }
+:where(#view-scenarios) .kv { display: grid; gap: 10px; font-size: var(--fs-12); }
+:where(#view-scenarios) .kv > div { display: grid; gap: 4px; min-width: 0; }
+:where(#view-scenarios) .kv dt { color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+:where(#view-scenarios) .kv dd { color: var(--ink); min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+:where(#view-scenarios) .kv dd.docs { display: grid; gap: 6px; }
+:where(#view-scenarios) .kv .none { color: var(--muted); }
+:where(#view-scenarios) .doc { display: grid; gap: 3px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line); min-width: 0; }
+:where(#view-scenarios) .docmeta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--muted); align-items: center; min-width: 0; }
+:where(#view-scenarios) .docmeta > span { overflow-wrap: anywhere; min-width: 0; }
+:where(#view-scenarios) .docmeta .mono { font-size: 11px; }
+:where(#view-scenarios) .docmeta a { color: var(--ink-2); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 2px; display: inline-flex; align-items: center; gap: 4px; }
+:where(#view-scenarios) .docmeta a svg { width: 11px; height: 11px; }
+:where(#view-scenarios) .docmeta .q { display: inline-flex; align-items: center; gap: 4px; }
+:where(#view-scenarios) .docmeta .q.warn { color: var(--ink); font-weight: 600; padding: 0 7px; border-radius: var(--r-pill); border: 1px solid var(--line-2); background: var(--surface); }
+:where(#view-scenarios) .docmeta .q svg { width: 11px; height: 11px; flex: none; }
+:where(#view-scenarios) .q-why { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+:where(#view-scenarios) .q-why b { font-weight: 600; color: var(--ink); }
+:where(#view-scenarios) details.snap summary { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--ink-2); cursor: pointer; list-style: none; border-radius: 4px; padding: 1px 0; }
+:where(#view-scenarios) details.snap summary::-webkit-details-marker { display: none; }
+:where(#view-scenarios) details.snap summary svg { width: 11px; height: 11px; color: var(--muted); transition: transform var(--t-med) var(--ease); }
+:where(#view-scenarios) details.snap[open] summary svg { transform: rotate(90deg); }
+:where(#view-scenarios) details.snap .snap-b { margin-top: 6px; display: grid; gap: 6px; font-size: 11.5px; line-height: 1.5; color: var(--ink-2); }
+:where(#view-scenarios) details.snap blockquote { margin: 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--line-2); overflow-wrap: anywhere; }
+:where(#view-scenarios) details.snap dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }
+:where(#view-scenarios) details.snap dt { color: var(--muted); }
+:where(#view-scenarios) details.snap dd { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- breakpoints ---------- */
+@media (max-width: 1279px) {
+  :where(#view-scenarios) .offer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Three tool cards side by side would clip the ecosystem chip that names each card. */
+  :where(#view-scenarios) .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1080px) {
+  :where(#view-scenarios) .sc-layout { grid-template-columns: minmax(0, 1fr); }
+  :where(#view-scenarios) .sc-rail { display: none; }
+  :where(#view-scenarios) .sc-switch { display: block; }
+}
+/* The index copy wraps to one more line at each of these widths (measured in Chromium and WebKit): the skeleton
+   shows as many placeholder lines, so nothing moves when the copy arrives. */
+@media (max-width: 682px) {
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(4) { width: 96%; }
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(5) { display: block; width: 62%; }
+}
+@media (max-width: 566px) {
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(5) { width: 100%; }
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(6) { display: block; width: 62%; }
+}
+@media (max-width: 468px) {
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(6) { width: 96%; }
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(7) { display: block; width: 62%; }
+}
+@media (max-width: 402px) {
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(7) { width: 100%; }
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(8) { display: block; width: 62%; }
+}
+@media (max-width: 368px) {
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(8) { width: 96%; }
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(9) { display: block; width: 62%; }
+}
+@media (max-width: 330px) {
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(9) { width: 100%; }
+  :where(#view-scenarios) .page-head .sub-skel .skel-line:nth-child(10) { display: block; width: 62%; }
+}
+@media (max-width: 760px) {
+  :where(#view-scenarios) .comp-map summary .preview { display: none; }
+  :where(#view-scenarios) .sc-title h1 { font-size: 28px; }
+  :where(#view-scenarios) .sc-hero { padding: var(--s5); }
+  :where(#view-scenarios) .sc-title { gap: 10px; }
+  :where(#view-scenarios) .sc-title .big-id { font-size: 16px; margin-top: 0; }
+  :where(#view-scenarios) .sc-title h1 { margin-top: 2px; }
+  :where(#view-scenarios) .sc-top .pager .lbl-p { display: none; }
+  :where(#view-scenarios) .offer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :where(#view-scenarios) .subtasks, :where(#view-scenarios) .tools { grid-template-columns: minmax(0, 1fr); }
+  :where(#view-scenarios) .subtask .st-h { flex-wrap: wrap; }
+}

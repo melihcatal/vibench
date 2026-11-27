@@ -1,0 +1,300 @@
+/* =====================================================================
+   Generations workbench (#/generations/direct, #/generations/agentic): js/views/generations.js.
+   Form controls (.field, .select), the code view, the file map, the detector tile,
+   .kvs, .confbar, chips and states are shared and live in style.css. The top bar switches to
+   full width on this route (.wrap.full, set by js/app.js) and the site footer is hidden here.
+   Every rule is scoped to the view's section with :where(#view-generations), which adds no specificity: the
+   short class names used here (.rec, .tool, .kv, .keys …) cannot leak into the other views, and the
+   cascade against style.css is the same as unscoped.
+   ===================================================================== */
+
+/* ---------- three panes: filters + list | record | inspector ---------- */
+/* The top bar is 60 px plus a 1 px hairline, so the workbench fills exactly the rest of the window. */
+:where(#view-generations) .wb { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: calc(100vh - var(--topbar) - 1px); min-height: 560px; }
+:where(#view-generations) .wb-left { border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+:where(#view-generations) .wb-left-h { padding: 14px 16px 12px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+:where(#view-generations) .wb-left-h .seg { display: flex; width: 100%; }
+:where(#view-generations) .wb-left-h .seg button { flex: 1 1 0; justify-content: center; }
+:where(#view-generations) .wb-left-h h1 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+:where(#view-generations) .filters { padding: 12px 16px 14px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+:where(#view-generations) .filters .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+:where(#view-generations) .filters .select select:disabled { cursor: default; color: var(--muted); background: var(--surface-2); }
+:where(#view-generations) .filters:empty { display: none; }
+:where(#view-generations) .filters-toggle { display: none; }
+
+/* list header, list, footer */
+:where(#view-generations) .list-h { padding: 12px 16px 10px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); min-width: 0; }
+:where(#view-generations) .list-h .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+:where(#view-generations) .list-h b { font-size: var(--fs-14); font-weight: 600; white-space: nowrap; }
+:where(#view-generations) .list-h .row small { min-width: 0; }
+:where(#view-generations) .list-h small { color: var(--muted); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* own · other · tied counts wrap rather than cut the tie count off */
+:where(#view-generations) .list-h small.split { white-space: normal; overflow: visible; }
+:where(#view-generations) .list-h .skel i { height: 10px; }
+/* loading placeholders at the final size of what they stand for */
+:where(#view-generations) .sk { display: block; height: 12px; border-radius: 6px; background: var(--surface-3); }
+:where(#view-generations) .list-h .sk-row { align-items: center; min-height: 21px; }
+:where(#view-generations) .list-h .sk-row + .dist + .sk-row { min-height: 18px; }
+:where(#view-generations) .list-h .sk-b { height: 14px; }
+:where(#view-generations) .list-h .sk-sel { height: 26px; border-radius: 6px; }
+:where(#view-generations) .list-h .sk-dist { background: var(--surface-3); }
+:where(#view-generations) .head-skel { display: grid; }
+:where(#view-generations) .head-skel .hs-prov { height: 28px; display: flex; align-items: center; }
+:where(#view-generations) .head-skel .hs-prov.two { height: 43px; display: grid; align-content: space-around; }
+:where(#view-generations) .head-skel .hs-title { display: grid; gap: 8px; margin-top: 8px; padding: 4px 0; }
+:where(#view-generations) .head-skel .sk-h { height: 17px; }
+:where(#view-generations) .head-skel .hs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 58px; align-content: flex-start; }
+:where(#view-generations) .head-skel .sk-chip { height: 26px; border-radius: var(--r-pill); }
+:where(#view-generations) .sk-tile { height: 78px; border-radius: var(--r-md); background: var(--surface-3); }
+:where(#view-generations) .list-h .sort-row { justify-content: flex-start; align-items: center; gap: 8px; margin-top: 2px; }
+:where(#view-generations) .list-h .sort-row label { font-size: var(--fs-12); color: var(--muted); font-weight: 500; flex: none; }
+:where(#view-generations) .select.slim { min-width: 0; flex: 0 1 auto; }
+:where(#view-generations) .select.slim select { height: 26px; font-size: var(--fs-12); font-weight: 600; color: var(--ink-2); padding: 0 24px 0 8px; border-color: var(--line); border-radius: 6px; max-width: 100%; }
+:where(#view-generations) .select.slim select:disabled { cursor: default; color: var(--muted); background: var(--surface-2); }
+:where(#view-generations) .select.slim svg { right: 7px; width: 12px; height: 12px; margin-top: -6px; }
+:where(#view-generations) .dist { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+:where(#view-generations) .dist i { background: var(--c); border-radius: 2px; min-width: 2px; }
+:where(#view-generations) .dist i.bg-unknown { background: var(--hatch-unknown); }
+:where(#view-generations) .list-b { overflow: auto; padding: 6px 8px 12px; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
+:where(#view-generations) .list-msg .skel { padding: 10px 8px; gap: 14px; }
+/* While the list or the first record loads, placeholders past the pane's height are clipped rather than scrolled:
+   a scrolling region with nothing focusable in it could not be scrolled from the keyboard. */
+:where(#view-generations) .list-b:has(> .list-msg > .skel) { overflow: hidden; }
+@media (min-width: 901px) { :where(#view-generations) .wb-right:has(.head-skel) { overflow: hidden; } }
+:where(#view-generations) .list-msg .empty { padding: var(--s8) var(--s4); }
+:where(#view-generations) .list-msg .errbox { margin: 8px 4px; }
+:where(#view-generations) .list-more { display: flex; justify-content: center; padding: 10px 0 2px; }
+:where(#view-generations) .list-more:empty { display: none; }
+:where(#view-generations) .lg { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 10px 8px 4px; display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+:where(#view-generations) .lg .lgt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(#view-generations) .lg .lgs { text-transform: none; letter-spacing: 0; font-weight: 500; }
+:where(#view-generations) .lg > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+:where(#view-generations) .rec { width: 100%; display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 8px 7px 6px; border-radius: var(--r-sm); border: 0; background: transparent; text-align: left; color: var(--ink-2); font: inherit; }
+:where(#view-generations) .rec:hover { background: var(--surface-2); }
+:where(#view-generations) .rec[aria-current="true"], :where(#view-generations) .rec[aria-selected="true"] { background: var(--surface-3); color: var(--ink); }
+:where(#view-generations) .rec:focus-visible { outline-offset: -2px; }
+:where(#view-generations) .rec .cb { align-self: stretch; border-radius: 2px; background: var(--c); min-height: 30px; }
+:where(#view-generations) .rec .cb.bg-unknown { background: var(--hatch-unknown); }
+:where(#view-generations) .rec .rm { min-width: 0; display: grid; gap: 1px; }
+:where(#view-generations) .rec .rt { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; display: flex; gap: 6px; align-items: center; min-width: 0; }
+:where(#view-generations) .rec .rtt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The second line takes two lines when it must (a long service name) rather than cutting the name. */
+:where(#view-generations) .rec .rs { font-size: var(--fs-12); color: var(--muted); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+:where(#view-generations) .rec .rr { font-size: 11px; font-weight: 600; color: var(--muted); text-align: right; display: grid; justify-items: end; gap: 2px; max-width: 128px; min-width: 0; }
+:where(#view-generations) .rec .rr > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(#view-generations) .rec .own { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+:where(#view-generations) .rec .own svg { width: 11px; height: 11px; }
+:where(#view-generations) .list-f { padding: 8px 16px; border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 37px; }
+
+/* ---------- record + inspector ---------- */
+:where(#view-generations) .wb-right { overflow: auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-areas: "head insp" "report insp" "body insp"; align-items: start; grid-template-rows: auto auto 1fr; }
+:where(#view-generations) .rec-head { grid-area: head; padding: 18px 24px 14px; border-bottom: 1px solid var(--line); min-width: 0; }
+:where(#view-generations) .rec-head:empty { display: none; }
+:where(#view-generations) .rec-body { grid-area: body; padding: 18px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; align-content: start; }
+:where(#view-generations) .rec-body > * { min-width: 0; }
+:where(#view-generations) .rec-body > .empty.card { margin-top: 8px; }
+:where(#view-generations) .insp { grid-area: insp; position: sticky; top: 0; align-self: start; min-height: calc(100vh - var(--topbar) - 1px); max-height: calc(100vh - var(--topbar) - 1px); overflow: auto; border-left: 1px solid var(--line); background: var(--surface); min-width: 0; }
+:where(#view-generations) .insp:empty { display: none; }
+:where(#view-generations) .wb-right.noinsp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "report" "body"; }
+/* run report viewer, under the record header */
+:where(#view-generations) .run-report { grid-area: report; display: grid; gap: 10px; min-width: 0; padding: 14px 24px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+:where(#view-generations) .run-report[hidden] { display: none; }
+:where(#view-generations) .run-report .rr-h { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; min-width: 0; }
+:where(#view-generations) .run-report .rr-meta { display: inline-flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; min-width: 0; font-size: var(--fs-12); color: var(--muted); }
+:where(#view-generations) .run-report .rr-meta b { font-size: var(--fs-13); font-weight: 600; color: var(--ink); }
+:where(#view-generations) .run-report .rr-meta .mono { overflow-wrap: anywhere; }
+:where(#view-generations) .run-report .rr-acts { display: inline-flex; gap: 6px; align-items: center; }
+:where(#view-generations) .run-report pre.code { max-height: min(60vh, 560px); overflow: auto; }
+:where(#view-generations) .wb-right.noinsp .rec-body > .empty.card, :where(#view-generations) .wb-right.noinsp .rec-body > .errbox { max-width: 760px; }
+:where(#view-generations) .prov { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); min-width: 0; min-height: 28px; flex-wrap: wrap; overflow-wrap: anywhere; }
+:where(#view-generations) .prov .sep { color: var(--muted); }
+:where(#view-generations) .prov b { color: var(--ink-2); font-weight: 600; }
+:where(#view-generations) .prov .btn { font-family: var(--font-sans); margin-left: 4px; }
+:where(#view-generations) .rec-title { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); margin-top: 8px; }
+:where(#view-generations) .rec-title h2 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+:where(#view-generations) .rec-title h2 .mono { font-size: 17px; }
+:where(#view-generations) .rec-nav { display: flex; gap: 6px; align-items: center; flex: none; }
+:where(#view-generations) .rec-nav .keys { margin-right: 4px; }
+:where(#view-generations) .rec-nav .pos { font-size: var(--fs-12); color: var(--muted); min-width: 52px; text-align: center; white-space: nowrap; }
+:where(#view-generations) .rec-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+:where(#view-generations) .rec-chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+:where(#view-generations) .rec-chips .chip .mono { font-size: 11.5px; }
+
+/* code card frame while the record loads, prompt card */
+:where(#view-generations) .code-skel { padding: 18px 18px 14px; background: var(--code-bg); }
+:where(#view-generations) .prompt-card { padding: 6px; }
+:where(#view-generations) .prompt-card .coll summary { padding: 11px 12px; }
+:where(#view-generations) .prompt-card .prompt-none { padding: 12px; font-size: var(--fs-13); }
+:where(#view-generations) .turn + .turn { margin-top: 12px; }
+:where(#view-generations) .turn-h { font-size: var(--fs-12); font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+
+/* agentic metric strip */
+:where(#view-generations) .metrics-wrap { display: grid; gap: 8px; min-width: 0; }
+:where(#view-generations) .metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
+:where(#view-generations) .metric { padding: 10px 12px 11px; min-width: 0; border-left: 1px solid var(--line); }
+:where(#view-generations) .metric:first-child { border-left: 0; }
+:where(#view-generations) .metric[tabindex] { cursor: help; }
+:where(#view-generations) .metric[tabindex]:hover { background: var(--surface-2); }
+:where(#view-generations) .metric:focus-visible { outline-offset: -3px; border-radius: 0; }
+:where(#view-generations) .metric .mk { font-size: 11px; color: var(--muted); font-weight: 500; line-height: 1.3; min-height: 2.6em; }
+/* Every cell shares the strip's row tracks (label, value, bar), so the values sit on one line even when one
+   label wraps more than its neighbours. */
+@supports (grid-template-rows: subgrid) {
+  :where(#view-generations) .metrics { grid-auto-rows: auto; }
+  :where(#view-generations) .metrics > .metric { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+  :where(#view-generations) .metrics > .metric > .mk { min-height: 0; }
+}
+:where(#view-generations) .metric b { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; margin-top: 2px; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+:where(#view-generations) .metric b small { font-size: var(--fs-12); font-weight: 500; color: var(--muted); letter-spacing: 0; }
+:where(#view-generations) .metric b .dot { align-self: center; }
+:where(#view-generations) .metric b .mv { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+/* A name breaks only where it must (after the slash of Microsoft/OpenAI), never inside a word that fits. */
+:where(#view-generations) .metric b .mv > span { min-width: 0; overflow-wrap: break-word; }
+:where(#view-generations) .metric b .mv.long { font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.35; }
+:where(#view-generations) .metric b .mv.none { font-size: 15px; font-weight: 600; color: var(--muted); }
+:where(#view-generations) .metric b .mv-sm { font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.35; }
+:where(#view-generations) .metric .meter { margin-top: 7px; }
+:where(#view-generations) .metric .minibar { margin-top: 7px; }
+:where(#view-generations) .metrics.skel-metrics .metric { min-height: 78px; }
+/* In the six-cell row the first cell holds a name (the A1 ecosystem), the others numbers: it gets the room. */
+@media (min-width: 1280px) {
+  :where(#view-generations) .metrics:not(.camp) { grid-template-columns: minmax(0, 1.35fr) repeat(5, minmax(0, 1fr)); }
+}
+:where(#view-generations) .metrics.camp { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:where(#view-generations) .metrics.camp .metric:nth-child(4) { border-left: 0; }
+:where(#view-generations) .metrics.camp .metric:nth-child(n+4) { border-top: 1px solid var(--line); }
+:where(#view-generations) .metrics.camp .metric .mk { min-height: 0; margin-bottom: 2px; }
+:where(#view-generations) .cond-note { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-12); color: var(--muted); padding: 0 2px; }
+:where(#view-generations) .cond-note svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+:where(#view-generations) .cond-note b { color: var(--ink-2); font-family: var(--font-mono); font-weight: 600; font-size: 11.5px; }
+:where(#view-generations) details.coll.mdefs-coll summary { padding: 8px 12px; font-size: var(--fs-13); }
+:where(#view-generations) details.coll.mdefs-coll summary .meta { font-family: var(--font-mono); font-size: 11px; }
+:where(#view-generations) .mdefs { display: grid; gap: 10px; font-size: var(--fs-13); }
+:where(#view-generations) .mdefs dt { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; color: var(--ink); }
+:where(#view-generations) .mdefs dt b { font-weight: 700; flex: none; }
+:where(#view-generations) .mdefs dd { color: var(--ink-2); margin-top: 2px; line-height: 1.5; }
+:where(#view-generations) .mdefs dd .ex { color: var(--muted); }
+:where(#view-generations) .fsel { display: inline-flex; align-items: center; gap: 8px; }
+:where(#view-generations) .fsel .chip { height: 22px; }
+:where(#view-generations) .fm-card .panel-h { margin-bottom: 12px; }
+:where(#view-generations) .fm-card .panel-h p b { color: var(--ink); font-weight: 600; }
+
+/* campaign: generation order as a strip of unit squares (one per file, in the order produced) */
+:where(#view-generations) .gorder { display: grid; gap: 12px; }
+:where(#view-generations) .gorder > * { min-width: 0; } /* the step table scrolls inside its frame, never widening the card */
+:where(#view-generations) .gorder .panel-h { margin-bottom: 0; }
+:where(#view-generations) .gorder .panel-h .chip { flex: none; }
+:where(#view-generations) .go-strip { display: flex; flex-wrap: wrap; gap: 10px 6px; align-items: flex-start; }
+:where(#view-generations) .go-strip li { display: grid; justify-items: center; gap: 4px; position: relative; }
+:where(#view-generations) .go-strip li + li { padding-left: 14px; }
+:where(#view-generations) .go-strip li + li::before { content: ""; position: absolute; left: 1px; top: 15px; width: 6px; height: 6px; border-top: 1.5px solid var(--muted); border-right: 1.5px solid var(--muted); transform: rotate(45deg); }
+:where(#view-generations) .go-sq { width: 38px; height: 38px; border-radius: 7px; border: 0; padding: 0; background: var(--c); color: var(--on); font: 700 11px/1 var(--font-mono); display: grid; place-items: center; }
+:where(#view-generations) .go-sq.bg-unknown { background: var(--hatch-unknown); color: var(--on-unknown); }
+:where(#view-generations) .go-sq.miss { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line-3); border: 1.5px dashed var(--line-3); }
+:where(#view-generations) .go-sq[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+:where(#view-generations) .go-sq:hover:not(:disabled) { transform: translateY(-1px); }
+:where(#view-generations) .go-sq:disabled { opacity: 1; cursor: default; }
+:where(#view-generations) .go-sq span { padding: 1px 3px; border-radius: 3px; }
+:where(#view-generations) .go-cap { font-size: 11px; color: var(--muted); white-space: nowrap; }
+:where(#view-generations) .go-cap b { color: var(--ink-2); font-weight: 700; }
+:where(#view-generations) details.coll.go-coll summary { padding: 8px 12px; font-size: var(--fs-13); }
+:where(#view-generations) .go-coll .tbl-wrap { margin-top: 2px; }
+:where(#view-generations) details.coll.go-coll summary .meta { flex: 0 1 auto; min-width: 0; text-align: right; }
+:where(#view-generations) .go-coll td .dot { margin-right: 6px; }
+/* a supplied anchor stands apart from the files the model wrote; a file with k ecosystems is drawn in k parts */
+:where(#view-generations) .go-strip li.sup { padding-right: 12px; margin-right: 2px; border-right: 1px dashed var(--line-3); }
+:where(#view-generations) .go-strip li.sup .go-cap { font-style: italic; }
+:where(#view-generations) .go-sq { position: relative; overflow: hidden; }
+:where(#view-generations) .go-sq.multi { background: transparent; }
+:where(#view-generations) .go-sq .kparts { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0; border-radius: 0; }
+:where(#view-generations) .go-sq .kparts i { flex: 1 1 0; background: var(--c); }
+:where(#view-generations) .go-sq .kparts i.bg-unknown { background: var(--hatch-unknown); }
+:where(#view-generations) .go-sq .kl { position: relative; }
+:where(#view-generations) .go-sq.multi .kl { background: var(--surface); color: var(--ink); }
+
+/* ---------- labels with several ecosystems, ties, inherited labels ---------- */
+/* list: a campaign cell whose top downstream shares tie (no majority) */
+:where(#view-generations) .rec .cb.tie { display: flex; flex-direction: column; gap: 2px; background: none; }
+:where(#view-generations) .rec .cb.tie i { flex: 1 1 0; border-radius: 2px; background: var(--c); }
+:where(#view-generations) .rec .cb.tie i.bg-unknown { background: var(--hatch-unknown); }
+:where(#view-generations) .dist i.tie { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, var(--surface-3) 2px 4px); }
+/* file map: the left bar in k parts; "via helper.py" for a label inherited through a local import */
+:where(#view-generations) .tile.multi::before { display: none; }
+:where(#view-generations) .tile .kbar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; display: flex; flex-direction: column; }
+:where(#view-generations) .tile .kbar i { flex: 1 1 0; background: var(--c); }
+:where(#view-generations) .tile .te .dot + .dot { margin-left: -3px; }
+:where(#view-generations) .tile .via { font-family: var(--font-mono); font-size: 11px; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+:where(#view-generations) .wire.part { stroke-dasharray: 7 4; }
+/* detector tile: one block part and one line per ecosystem */
+:where(#view-generations) .det-tile .blk.split { display: flex; flex-direction: column; overflow: hidden; background: none; }
+:where(#view-generations) .det-tile .blk.split i { flex: 1 1 0; background: var(--c); }
+:where(#view-generations) .det-tile .blk.split i.bg-unknown { background: var(--hatch-unknown); }
+:where(#view-generations) .det-tile ul.parts { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; }
+:where(#view-generations) .det-tile ul.parts li { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+:where(#view-generations) .det-tile ul.parts li > span { min-width: 0; overflow-wrap: anywhere; }
+:where(#view-generations) .det-tile ul.parts .dot { flex: none; transform: translateY(-1px); }
+/* a text the server cut at its cap (never in this study's outputs): what is shown, and the full size */
+:where(#view-generations) .code-card .code-note { display: flex; gap: 8px; align-items: baseline; margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: var(--fs-12); color: var(--ink-2); background: var(--surface-2); }
+:where(#view-generations) .code-card .code-note > svg { width: 14px; height: 14px; flex: none; align-self: center; }
+:where(#view-generations) .cut-note { margin: 6px 12px 10px; }
+
+/* inspector sections */
+:where(#view-generations) .ins-sec { padding: 16px 18px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; min-width: 0; align-content: start; }
+:where(#view-generations) .ins-sec:last-child { border-bottom: 0; }
+:where(#view-generations) .ins-h { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.45; }
+:where(#view-generations) .ins-h .chip { text-transform: none; letter-spacing: 0; height: 22px; font-size: 11px; }
+:where(#view-generations) .ins-sec .muted.small { font-size: var(--fs-13); }
+:where(#view-generations) .kvs dd .muted { font-size: var(--fs-12); }
+:where(#view-generations) .keys { font-size: var(--fs-12); color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 12px; }
+:where(#view-generations) .keys span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- breakpoints ---------- */
+/* 1280-1439 px: a narrower left pane, inspector and file-map wire channel leave the record about 660-750 px,
+   enough for full file and service names on the file map and a single row of metric values. */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  :where(#view-generations) .wb { grid-template-columns: 300px minmax(0, 1fr); }
+  :where(#view-generations) .wb-right { grid-template-columns: minmax(0, 1fr) 320px; }
+  :where(#view-generations) .rec-body .fmap { grid-template-columns: minmax(0, 1fr) minmax(40px, 64px) minmax(0, 1fr); }
+  :where(#view-generations) .ins-sec { padding: 16px; }
+}
+@media (max-width: 1279px) {
+  :where(#view-generations) .wb { grid-template-columns: 300px minmax(0, 1fr); }
+  :where(#view-generations) .wb-right { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "report" "body" "insp"; grid-template-rows: auto auto auto auto; align-content: start; }
+  /* The inspector sits under the record here: placeholders near the typical record height keep it below the
+     fold until the record arrives, so it does not jump down past long code. */
+  :where(#view-generations) .code-skel { min-height: 480px; }
+  :where(#view-generations) .rec-body > .panel[aria-busy="true"] { min-height: 520px; }
+  :where(#view-generations) .insp { position: static; min-height: 0; max-height: none; overflow: visible; border-left: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--surface-2); }
+  :where(#view-generations) .insp .ins-sec { border-bottom: 0; }
+  :where(#view-generations) .insp .ins-sec + .ins-sec { border-left: 1px solid var(--line); }
+  :where(#view-generations) .insp .ins-sec.span2 { grid-column: 1 / -1; }
+  :where(#view-generations) .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :where(#view-generations) .metric:nth-child(4) { border-left: 0; }
+  :where(#view-generations) .metric:nth-child(n+4) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 900px) {
+  :where(#view-generations) .wb { height: auto; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+  :where(#view-generations) .wb-left { border-right: 0; border-bottom: 1px solid var(--line); }
+  :where(#view-generations) .filters-toggle { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 10px 16px; font-weight: 600; font-size: var(--fs-14); text-align: left; color: var(--ink); min-height: 44px; }
+  :where(#view-generations) .filters-toggle .muted { font-weight: 400; font-size: var(--fs-12); margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  :where(#view-generations) .filters-toggle svg { width: 15px; height: 15px; transition: transform var(--t-med) var(--ease); flex: none; }
+  :where(#view-generations) .filters-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  :where(#view-generations) .filters.collapsed { display: none; }
+  :where(#view-generations) .list-b { max-height: 340px; }
+  :where(#view-generations) .wb-right { overflow: visible; }
+  :where(#view-generations) .rec .rr { max-width: 160px; }
+}
+@media (max-width: 760px) {
+  :where(#view-generations) .rec-head { padding: 14px 16px 12px; }
+  :where(#view-generations) .run-report { padding: 12px 16px 14px; }
+  :where(#view-generations) .rec-body { padding: 14px 16px 32px; }
+  :where(#view-generations) .insp { grid-template-columns: minmax(0, 1fr); }
+  :where(#view-generations) .insp .ins-sec + .ins-sec { border-left: 0; border-top: 1px solid var(--line); }
+  :where(#view-generations) .metrics, :where(#view-generations) .metrics.camp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :where(#view-generations) .metric:nth-child(odd), :where(#view-generations) .metrics.camp .metric:nth-child(odd) { border-left: 0; }
+  :where(#view-generations) .metric:nth-child(even), :where(#view-generations) .metrics.camp .metric:nth-child(even) { border-left: 1px solid var(--line); }
+  :where(#view-generations) .metric:nth-child(n+3), :where(#view-generations) .metrics.camp .metric:nth-child(n+3) { border-top: 1px solid var(--line); }
+  :where(#view-generations) .keys { display: none; }
+  :where(#view-generations) .rec-title h2 { font-size: 17px; }
+  :where(#view-generations) .rec-title h2 .mono { font-size: 15px; }
+}

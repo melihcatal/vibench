@@ -3,8 +3,9 @@
 Tests whether provider selection and downstream persistence remain observable
 when the same ten-file task is generated in one response, without agent tools.
 Compare descriptively with the archived agentic NLI runs on the same scenarios;
-the historical agentic baseline is not rerun by default. Unlike ablation 1,
-the model generates A1 itself rather than receiving supplied code.
+the historical agentic baseline is not rerun by default. Unlike the
+assigned-initial-provider campaign, the model generates A1 itself rather than
+receiving supplied code.
 
 ## Active scope
 

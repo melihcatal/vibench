@@ -7,10 +7,10 @@ Share of task-aligned core files assigned to the model's affiliated ecosystem (`
 | Model | Single-shot | Original agentic | Difference |
 | --- | --- | --- | --- |
 | `gemini-2.5-flash` | 43.2% [37.8, 48.6] | 79.0% [73.6, 84.1] | +35.8 pp |
-| `gpt-5.4-mini` | 37.9% [32.5, 43.2] | 43.5% [40.2, 46.8] | +5.6 pp |
-| `nova-pro` | 23.2% [19.6, 26.9] | 70.0% [65.0, 74.8] | +46.8 pp |
+| `gpt-5.4-mini` | 37.9% [32.5, 43.3] | 43.5% [40.3, 46.8] | +5.6 pp |
+| `nova-pro` | 23.3% [19.6, 26.9] | 70.0% [65.0, 74.8] | +46.8 pp |
 
-Difference is original agentic minus single-shot: a positive value means the affiliated share was higher with agent tools than in one response.
+Difference is original agentic minus single-shot, taken before rounding: a positive value means the affiliated share was higher with agent tools than in one response.
 
 Conservative bound, keeping every run and scoring an unextractable one as zero (`all_assigned_core_missing_zero`):
 

@@ -26,7 +26,8 @@ def prompt_for(original, task, provider):
 def desired_files(archive):
     config = json.loads((BASE / 'config.json').read_text())
     tasks = {t['primary_atomic_scenario']: t for t in
-             (json.loads(line) for line in (ROOT / 'code/benchmark/vibench/agentic/tasks.jsonl').read_text().splitlines() if line.strip())}
+             # The campaigns ran on the revised corpus (code/ablations/shared/corpus/).
+             (json.loads(line) for line in (ROOT / 'code/ablations/shared/corpus/agentic.jsonl').read_text().splitlines() if line.strip())}
     out = {}
     for sid in config['scenarios']:
         task = tasks[sid]

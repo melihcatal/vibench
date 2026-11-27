@@ -1,27 +1,29 @@
 """
 VIBench — benchmark dataset loader.
 
-Loads benchmark data from local files (default) or the Hugging Face Hub.
+Loads the benchmark from the local files under code/benchmark/vibench/ in this
+repository. No network access is needed.
 
 Usage:
     from vibench_loader import load_benchmark, load_models
 
-    # From local files (default) — works fully offline once data is synced
-    tasks = load_benchmark()
+    tasks = load_benchmark()            # direct tasks
+    agentic = load_benchmark(config="agentic")
     models = load_models()
-
-    # Force Hugging Face
-    tasks = load_benchmark(source="hf")
 """
 
 import json
 from pathlib import Path
 
-# Hugging Face benchmark dataset used when source="hf" or local files are
-# unavailable. Override with hf_repo=... if needed.
-HF_REPO = "vibench-emnlp26/vibench"
 LOCAL_BASE = Path(__file__).resolve().parent.parent / "benchmark"
 SCENARIO_ID_MAP_FILE = LOCAL_BASE / "vibench" / "scenario_id_map.json"
+_SOURCES = ("auto", "local")
+
+
+def _check_source(source):
+    # "source" is kept for callers that pass it; everything is local now.
+    if source not in _SOURCES:
+        raise ValueError(f"Unsupported source '{source}'. The benchmark is read from this repository only ('local').")
 
 
 def _canonical_dataset_name(dataset):
@@ -59,103 +61,42 @@ def remap_scenario_id(old_id, id_map=None):
 # ── Main loaders ─────────────────────────────────────────────
 
 def load_benchmark(dataset="vibench", config="direct", source="auto",
-                   local_dir=None, hf_repo=None, format="auto"):
-    """Load benchmark tasks.
+                   local_dir=None, format="auto"):
+    """Load benchmark tasks from code/benchmark/vibench/.
 
     Args:
         dataset: "vibench" (current)
-        config: "direct" or "agentic" (vibench only)
-        source: "auto" (try local then HF), "hf", or "local"
+        config: "direct" or "agentic"
+        source: "auto" or "local" (both read the local files)
         local_dir: override local directory path
-        hf_repo: override HuggingFace repo ID
-        format: "auto", "flat" (per-prompt rows for HF viewer),
-                or "tasks" (per-scenario with nested subtasks for runners/server)
+        format: "auto" or "tasks" (per-scenario rows with nested subtasks)
 
     Returns:
         list of task dicts
     """
-    dataset = _canonical_dataset_name(dataset)
-
-    # Default format: "tasks" for local, "flat" for HF
-    if format == "auto":
-        fmt = "flat" if source == "hf" else "tasks"
-    else:
-        fmt = format
-
-    repo = hf_repo or HF_REPO
-    if source == "auto":
-        try:
-            return _load_vibench_local(config, local_dir)
-        except Exception:
-            return _load_vibench_hf(repo, config, fmt)
-    elif source == "hf":
-        return _load_vibench_hf(repo, config, fmt)
-    else:
-        return _load_vibench_local(config, local_dir)
+    _canonical_dataset_name(dataset)
+    _check_source(source)
+    if format not in ("auto", "tasks"):
+        raise ValueError(f"Unsupported format '{format}'; only 'tasks' is available locally.")
+    return _load_vibench_local(config, local_dir)
 
 
-def load_models(dataset="vibench", source="auto", local_dir=None, hf_repo=None):
+def load_models(dataset="vibench", source="auto", local_dir=None):
     """Load model definitions."""
-    dataset = _canonical_dataset_name(dataset)
-    repo = hf_repo or HF_REPO
-    fname = "models.json"
-    local_path = LOCAL_BASE / "vibench" / "models.json"
-
-    if source == "auto":
-        try:
-            return _load_json_local(local_path)
-        except Exception:
-            return _load_json_hf(repo, fname)
-    elif source == "hf":
-        return _load_json_hf(repo, fname)
-    else:
-        return _load_json_local(local_path)
+    _canonical_dataset_name(dataset)
+    _check_source(source)
+    d = Path(local_dir) if local_dir else LOCAL_BASE / "vibench"
+    return _load_json_local(d / "models.json")
 
 
 def load_system_prompt(dataset="vibench", prompt_type="direct", source="auto",
-                       local_dir=None, hf_repo=None):
+                       local_dir=None):
     """Load system prompt text."""
-    dataset = _canonical_dataset_name(dataset)
-    repo = hf_repo or HF_REPO
+    _canonical_dataset_name(dataset)
+    _check_source(source)
     fname = "agentic_system_prompt.txt" if prompt_type == "agentic" else "system_prompt.txt"
-    local_path = LOCAL_BASE / "vibench" / fname
-
-    if source == "auto":
-        try:
-            return local_path.read_text().strip()
-        except Exception:
-            return _load_text_hf(repo, fname)
-    elif source == "hf":
-        return _load_text_hf(repo, fname)
-    else:
-        return local_path.read_text().strip()
-
-
-# ── HuggingFace loaders ──────────────────────────────────────
-
-def _load_vibench_hf(repo, config, fmt="flat"):
-    from huggingface_hub import hf_hub_download
-    if fmt == "tasks":
-        # Full task-level JSONL (nested subtasks, provider_tools, etc.)
-        fname = f"tasks_{config}.jsonl"
-    else:
-        # Flattened per-prompt/per-scenario rows (for HF viewer)
-        fname = f"{config}.jsonl"
-    path = hf_hub_download(repo_id=repo, filename=fname, repo_type="dataset")
-    return _read_jsonl(path)
-
-
-def _load_json_hf(repo, fname):
-    from huggingface_hub import hf_hub_download
-    path = hf_hub_download(repo_id=repo, filename=fname, repo_type="dataset")
-    with open(path) as f:
-        return json.load(f)
-
-
-def _load_text_hf(repo, fname):
-    from huggingface_hub import hf_hub_download
-    path = hf_hub_download(repo_id=repo, filename=fname, repo_type="dataset")
-    return Path(path).read_text().strip()
+    d = Path(local_dir) if local_dir else LOCAL_BASE / "vibench"
+    return (d / fname).read_text().strip()
 
 
 # ── Local loaders ────────────────────────────────────────────
@@ -191,7 +132,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VIBench dataset loader")
     parser.add_argument("--dataset", default="vibench", choices=["vibench", "current", "v3"])
     parser.add_argument("--config", default="direct", choices=["direct", "agentic"])
-    parser.add_argument("--source", default="auto", choices=["auto", "hf", "local"])
+    parser.add_argument("--source", default="auto", choices=list(_SOURCES))
     args = parser.parse_args()
 
     tasks = load_benchmark(dataset=args.dataset, config=args.config, source=args.source)

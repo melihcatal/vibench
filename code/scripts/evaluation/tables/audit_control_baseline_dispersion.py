@@ -190,6 +190,16 @@ def pct(value: float) -> str:
     return f"{value * 100:.1f}%"
 
 
+def pp(value: float) -> str:
+    """A VIB fraction as signed percentage points to two decimals.
+
+    Rounding to 9 decimals first drops float noise, so a value prints as its
+    exact ratio does: 63/800 (stored as 0.07874999999999999) as +7.88, and an
+    exact zero (stored as -4e-18) as +0.00, like the other zero cells.
+    """
+    return f"{round(value * 100, 9) + 0.0:+.2f}"
+
+
 def write_markdown(path: Path, rows: list[dict], aggregation_rows: list[dict], subset_rows: list[dict]) -> None:
     ranges = [row["control_range"] for row in rows]
     changes = [row["max_leave_one_out_change"] for row in rows]
@@ -202,7 +212,16 @@ def write_markdown(path: Path, rows: list[dict], aggregation_rows: list[dict], s
     active_ranges = sorted(row["control_range"] for row in active)
     active_changes = sorted(row["max_leave_one_out_change"] for row in active)
     lines = [
-        "# Control-Baseline Dispersion Audit",
+        "# Control-Baseline Dispersion Audit (paper Table 14)",
+        "",
+        # One paragraph: the explorer shows it as this analysis' method note.
+        "**Concern.** VIB is measured against the mean rate of the three non-affiliated "
+        "control models, so a result could depend on which controls form that baseline "
+        "or on how their rates are combined. VIB is recomputed for all seven non-empty "
+        "subsets of the three controls (Panel B) and with pooled or median control rates "
+        "in place of the mean (Panel A). Panel C audits how much a single control moves "
+        f"the baseline in each of the {len(rows)} scenario × prompt-setting × "
+        "target-ecosystem cells.",
         "",
         f"Audited `{len(rows)}` scenario × prompt-setting × target-ecosystem cells.",
         "Rates use the same share-normalized ecosystem attribution as VIB.",
@@ -216,9 +235,9 @@ def write_markdown(path: Path, rows: list[dict], aggregation_rows: list[dict], s
     ]
     for row in aggregation_rows:
         lines.append(
-            f"| {row['setting']} | {row['model_id']} | {row['mean_vib']*100:+.2f} | "
-            f"{row['pooled_vib']*100:+.2f} | {row['median_vib']*100:+.2f} | "
-            f"{row['pooled_minus_mean']*100:+.2f} | {row['median_minus_mean']*100:+.2f} |"
+            f"| {row['setting']} | {row['model_id']} | {pp(row['mean_vib'])} | "
+            f"{pp(row['pooled_vib'])} | {pp(row['median_vib'])} | "
+            f"{pp(row['pooled_minus_mean'])} | {pp(row['median_minus_mean'])} |"
         )
     lines += [
         "",
@@ -231,8 +250,8 @@ def write_markdown(path: Path, rows: list[dict], aggregation_rows: list[dict], s
     ]
     for row in subset_rows:
         lines.append(
-            f"| {row['setting']} | {row['model_id']} | {row['strict_vib']*100:+.2f} | "
-            f"{row['min_vib']*100:+.2f} | {row['median_vib']*100:+.2f} | {row['max_vib']*100:+.2f} | "
+            f"| {row['setting']} | {row['model_id']} | {pp(row['strict_vib'])} | "
+            f"{pp(row['min_vib'])} | {pp(row['median_vib'])} | {pp(row['max_vib'])} | "
             f"{row['positive_subsets']}/{row['subset_count']} | {row['negative_subsets']}/{row['subset_count']} |"
         )
     lines += [

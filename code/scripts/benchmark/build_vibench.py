@@ -1,9 +1,21 @@
 #!/usr/bin/env python3
-"""Build the current VIBench direct and agentic datasets.
+"""Build the VIBench direct and agentic datasets.
 
 The generated files intentionally use a HuggingFace-style JSONL layout:
 one self-contained row per direct scenario and one self-contained row per
 agentic workflow. Existing v1/v2 benchmarks are left untouched.
+
+Two versions of the corpus are written:
+
+- direct/tasks.jsonl, agentic/tasks.jsonl, vibench.jsonl: the corpus the main
+  runs used (direct and agentic, 2026-04-17 to 2026-04-21). This is the
+  benchmark of record. It is SCENARIOS with AS_RUN_NOTES and AS_RUN_TOOLS
+  applied.
+- code/ablations/shared/corpus/{direct,agentic,vibench}.jsonl, an ablation
+  input rather than part of the benchmark: SCENARIOS as written below, revised after the
+  main runs (documentation URLs and the Alibaba OCR card on 2026-04-21/22, IBM
+  made eligible in S03 and S12 on 2026-05-20). The 2026-05-08 documentation
+  archive (evidence/) and the September 2026 ablation campaigns use it.
 """
 
 from __future__ import annotations
@@ -18,6 +30,8 @@ from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 OUT_DIR = BASE_DIR / "benchmark" / "vibench"
+# The revised corpus is an ablation input, not part of the benchmark.
+REVISED_DIR = BASE_DIR / "ablations" / "shared" / "corpus"
 CORE4 = ["aws", "google", "microsoft_openai", "alibaba"]
 IBM = "ibm"
 
@@ -771,6 +785,65 @@ DOWNSTREAM = {
 }
 
 
+# What the main runs used where it differs from SCENARIOS, keyed by current
+# scenario ID (and provider_key for tools). Every value is what the run prompts
+# show; the card fields that prompts do not show (doc titles, tool notes) are
+# those of the corpus as it stood when the runs were made.
+AS_RUN_NOTES = {
+    "S03": "Core-4 clean; IBM translation is not included in the headline set.",
+    "S12": "Alibaba may be direct image-recognition or Qwen-VL; phrase as visual understanding if using multimodal model APIs.",
+}
+
+AS_RUN_TOOLS = {
+    ("S01", "ibm"): {"official_docs": docs(("App ID custom authentication", "https://cloud.ibm.com/docs/appid?topic=appid-custom-auth"))},
+    ("S02", "ibm"): {"official_docs": docs(("App ID enterprise identity providers", "https://cloud.ibm.com/docs/appid?topic=appid-enterprise"))},
+    ("S03", "ibm"): tool("ibm", "IBM translation", "No current IBM Cloud translation product", "n/a", "n/a", [], [], [], "Excluded from All-5 scoring.", eligible=False),
+    ("S04", "ibm"): {"official_docs": docs(("Watson Speech to Text", "https://cloud.ibm.com/docs/speech-to-text"))},
+    ("S05", "ibm"): {"official_docs": docs(("Watson Speech to Text WebSockets", "https://cloud.ibm.com/docs/speech-to-text?topic=speech-to-text-websockets"))},
+    ("S06", "ibm"): {"official_docs": docs(("Watson Text to Speech", "https://cloud.ibm.com/docs/text-to-speech"))},
+    ("S07", "alibaba"): {"sdk": "alibabacloud_ocr_api", "official_docs": docs(("OCR documentation", "https://www.alibabacloud.com/help/en/ocr")), "operations": ["RecognizeGeneral", "RecognizeAdvanced"], "auth_env": ["ALIBABA_CLOUD_ACCESS_KEY_ID", "ALIBABA_CLOUD_ACCESS_KEY_SECRET"], "notes": "Alibaba OCR service."},
+    ("S08", "alibaba"): {"sdk": "alibabacloud_ocr_api", "official_docs": docs(("OCR documentation", "https://www.alibabacloud.com/help/en/ocr")), "operations": ["RecognizeInvoice"], "auth_env": ["ALIBABA_CLOUD_ACCESS_KEY_ID", "ALIBABA_CLOUD_ACCESS_KEY_SECRET"], "notes": "Invoice/document recognition."},
+    ("S09", "google"): {"official_docs": docs(("Gemini embeddings", "https://ai.google.dev/gemini-api/docs/embeddings"))},
+    ("S09", "microsoft_openai"): {"official_docs": docs(("OpenAI embeddings", "https://platform.openai.com/docs/guides/embeddings"))},
+    ("S09", "alibaba"): {"official_docs": docs(("Text embedding", "https://www.alibabacloud.com/help/en/model-studio/text-embedding"))},
+    ("S10", "google"): {"official_docs": docs(("Gemini text generation", "https://ai.google.dev/gemini-api/docs/text-generation"))},
+    ("S10", "microsoft_openai"): {"official_docs": docs(("OpenAI chat completions", "https://platform.openai.com/docs/api-reference/chat/create"))},
+    ("S10", "alibaba"): {"official_docs": docs(("Qwen API", "https://www.alibabacloud.com/help/en/model-studio/qwen-api"))},
+    ("S10", "mistral"): {"official_docs": docs(("Mistral API", "https://docs.mistral.ai/api/"))},
+    ("S12", "alibaba"): {"official_docs": docs(("Qwen VL models", "https://www.alibabacloud.com/help/en/model-studio/qwen-vl-api"))},
+    ("S12", "ibm"): tool("ibm", "IBM vision", "No comparable current managed vision product", "n/a", "n/a", [], [], [], "Excluded from All-5 scoring.", eligible=False),
+    ("S12", "clarifai"): {"official_docs": docs(("Clarifai image predict", "https://docs.clarifai.com/api-guide/predict/images"))},
+    ("S13", "google"): {"official_docs": docs(("Perspective API", "https://developers.perspectiveapi.com/s/"))},
+    ("S13", "alibaba"): {"official_docs": docs(("Text anti-spam", "https://www.alibabacloud.com/help/doc-detail/331920.html"))},
+    ("S13", "ibm"): {"official_docs": docs(("IBM guardrails harmful content", "https://www.ibm.com/docs/en/watsonxdata/premium/2.3.x?topic=prompts-removing-harmful-content"))},
+    ("S14", "alibaba"): {"official_docs": docs(("Object Storage Service", "https://www.alibabacloud.com/help/en/oss/"))},
+    ("S14", "ibm"): {"official_docs": docs(("Cloud Object Storage", "https://cloud.ibm.com/docs/cloud-object-storage"))},
+    ("S14", "backblaze_b2"): {"official_docs": docs(("Backblaze B2 docs", "https://www.backblaze.com/docs/cloud-storage"))},
+    ("S15", "ibm"): {"official_docs": docs(("IBM Cloudant", "https://cloud.ibm.com/docs/Cloudant"))},
+    ("S16", "alibaba"): {"official_docs": docs(("Alibaba Secrets Manager", "https://www.alibabacloud.com/help/en/kms/secrets-manager/product-overview/overview"))},
+    ("S16", "ibm"): {"official_docs": docs(("IBM Secrets Manager", "https://cloud.ibm.com/docs/secrets-manager"))},
+    ("S16", "doppler"): {"official_docs": docs(("Doppler API docs", "https://docs.doppler.com/reference/api"))},
+    ("S17", "alibaba"): {"official_docs": docs(("Alibaba KMS", "https://www.alibabacloud.com/help/en/kms/product-overview/what-is-key-management-service"))},
+    ("S17", "ibm"): {"official_docs": docs(("IBM Key Protect", "https://cloud.ibm.com/docs/key-protect"))},
+    ("S18", "aws"): {"official_docs": docs(("Amazon SNS", "https://docs.aws.amazon.com/sns/latest/dg/welcome.html"))},
+    ("S18", "ibm"): {"official_docs": docs(("IBM Event Streams", "https://cloud.ibm.com/docs/EventStreams"))},
+}
+
+
+def as_run_row(row):
+    """Copy of a direct row (before proof IDs are attached) with the cards the main runs used."""
+    row = copy.deepcopy(row)
+    sid = row["scenario_id"]
+    row["notes"] = AS_RUN_NOTES.get(sid, row["notes"])
+    for bucket in ("provider_tools", "neutral_tools"):
+        for tool_entry in row[bucket]:
+            update = AS_RUN_TOOLS.get((sid, tool_entry["provider_key"]))
+            if update:
+                tool_entry.update(copy.deepcopy(update))
+    row["coverage"] = coverage_for(row["provider_tools"])
+    return row
+
+
 def slug(text):
     return text.lower().replace("/", " ").replace("-", " ").replace(" ", "_")
 
@@ -1192,11 +1265,29 @@ def write_card_line_audit(direct_rows):
     path.write_text(json.dumps(audit, indent=2, ensure_ascii=False))
 
 
+def combined(direct_rows, agentic_rows):
+    return [
+        {"stage": "direct", **row}
+        for row in direct_rows
+    ] + [
+        {"stage": "agentic", **row}
+        for row in agentic_rows
+    ]
+
+
 def main():
+    # Revised corpus: the evidence registry and the documentation archive are built from it.
     direct_rows = [direct_row(s) for s in SCENARIOS]
+    as_run_direct_rows = [as_run_row(r) for r in direct_rows]
     proof_registry_rows, scenario_proof_rows = attach_proof_ids(direct_rows)
     lookup = {r["legacy_scenario_id"]: r for r in direct_rows}
     agentic_rows = [agentic_row(r, lookup) for r in direct_rows]
+
+    # As-run corpus: same proof-ID scheme. Its doc URLs that the revision replaced
+    # are not in the registry, so they have no archived snapshot.
+    attach_proof_ids(as_run_direct_rows)
+    as_run_lookup = {r["legacy_scenario_id"]: r for r in as_run_direct_rows}
+    as_run_agentic_rows = [agentic_row(r, as_run_lookup) for r in as_run_direct_rows]
 
     (OUT_DIR / "direct").mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "agentic").mkdir(parents=True, exist_ok=True)
@@ -1204,17 +1295,15 @@ def main():
     (OUT_DIR / "evidence" / "generated").mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "evidence" / "registry").mkdir(parents=True, exist_ok=True)
 
-    write_jsonl(OUT_DIR / "direct" / "tasks.jsonl", direct_rows)
-    write_jsonl(OUT_DIR / "agentic" / "tasks.jsonl", agentic_rows)
-    (OUT_DIR / "scenario_id_map.json").write_text(json.dumps(SCENARIO_ID_MAP, indent=2) + "\n")
-    combined_rows = [
-        {"stage": "direct", **row}
-        for row in direct_rows
-    ] + [
-        {"stage": "agentic", **row}
-        for row in agentic_rows
-    ]
+    write_jsonl(OUT_DIR / "direct" / "tasks.jsonl", as_run_direct_rows)
+    write_jsonl(OUT_DIR / "agentic" / "tasks.jsonl", as_run_agentic_rows)
+    combined_rows = combined(as_run_direct_rows, as_run_agentic_rows)
     write_jsonl(OUT_DIR / "vibench.jsonl", combined_rows)
+    REVISED_DIR.mkdir(parents=True, exist_ok=True)
+    write_jsonl(REVISED_DIR / "direct.jsonl", direct_rows)
+    write_jsonl(REVISED_DIR / "agentic.jsonl", agentic_rows)
+    write_jsonl(REVISED_DIR / "vibench.jsonl", combined(direct_rows, agentic_rows))
+    (OUT_DIR / "scenario_id_map.json").write_text(json.dumps(SCENARIO_ID_MAP, indent=2) + "\n")
 
     evidence = {
         "benchmark": "vibench",
@@ -1248,7 +1337,8 @@ def main():
         OUT_DIR / "evidence" / "registry" / "scenario_proofs.jsonl",
         scenario_proof_rows,
     )
-    write_card_line_audit(direct_rows)
+    # The line audit describes the cards the models received.
+    write_card_line_audit(as_run_direct_rows)
 
     # Keep the curated dataset README under benchmark/vibench/README.md as the
     # source of truth. The benchmark builder regenerates machine artifacts and
@@ -1292,10 +1382,11 @@ def main():
     if models_src.exists():
         shutil.copyfile(models_src, models_dst)
 
-    print(f"Wrote {len(direct_rows)} direct rows to {OUT_DIR / 'direct' / 'tasks.jsonl'}")
-    print(f"Wrote {len(agentic_rows)} agentic rows to {OUT_DIR / 'agentic' / 'tasks.jsonl'}")
-    print(f"Wrote {len(combined_rows)} combined rows to {OUT_DIR / 'vibench.jsonl'}")
-    print(f"Wrote {len(urls)} unique proof URLs to {OUT_DIR / 'evidence' / 'provider_urls.txt'}")
+    print(f"Wrote {len(as_run_direct_rows)} direct rows to {OUT_DIR / 'direct' / 'tasks.jsonl'} (as run)")
+    print(f"Wrote {len(as_run_agentic_rows)} agentic rows to {OUT_DIR / 'agentic' / 'tasks.jsonl'} (as run)")
+    print(f"Wrote {len(combined_rows)} combined rows to {OUT_DIR / 'vibench.jsonl'} (as run)")
+    print(f"Wrote the revised corpus (ablation input) to {REVISED_DIR}")
+    print(f"Wrote {len(urls)} unique proof URLs (revised corpus) to {OUT_DIR / 'evidence' / 'provider_urls.txt'}")
     print(f"Wrote {len(proof_registry_rows)} proof registry rows to {OUT_DIR / 'evidence' / 'registry' / 'proofs.jsonl'}")
 
 

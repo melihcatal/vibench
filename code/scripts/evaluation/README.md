@@ -28,8 +28,9 @@ Reports and paper tables:
 - [`core/generate_vibench_results_markdown.py`](core/generate_vibench_results_markdown.py): consolidated results report (headline VIB tables with clustered bootstrap intervals); used by the plotting scripts and result summaries.
 - [`tables/generate_vibench_ablation_markdown.py`](tables/generate_vibench_ablation_markdown.py): consolidated report for the option-order ablation runs.
 - [`tables/generate_appendix_tables.py`](tables/generate_appendix_tables.py): LaTeX appendix tables (per-model rates, p/q-values).
-- [`tables/generate_reference_order_appendix_table.py`](tables/generate_reference_order_appendix_table.py): LaTeX table for the option-order ablations.
+- [`tables/generate_reference_order_appendix_table.py`](tables/generate_reference_order_appendix_table.py): the option-order ablation outputs in `outputs/tables/option_order/`: the direct and agentic LaTeX tables, the agentic rows as CSV, the headline, and the bootstrap-design sensitivity (the table contrasts under two other bootstrap designs).
 - [`tables/bootstrap_direct_prompt_format_effects.py`](tables/bootstrap_direct_prompt_format_effects.py): paired bootstrap contrasts between NLI/FIM/Reference-Open prompt formats.
+- [`tables/generate_cascade_table.py`](tables/generate_cascade_table.py) and [`tables/generate_runtime_table.py`](tables/generate_runtime_table.py): paper Tables 7–8 (cascade lock-in, `outputs/tables/cascade/`) and Table 12 (OpenCode vs. Agents SDK, `outputs/tables/agent_runtime/runtime_robustness.*`), with run-clustered bootstrap p- and q-values.
 
 Robustness and sensitivity analyses:
 

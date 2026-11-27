@@ -59,19 +59,20 @@ make install        # everything
 ```
 
 Reading the shipped results needs no third-party packages: browsing, `make
-evaluate`, the ablation table generators and the validation report all run on
-the standard library. The smaller installs each add one thing:
+evaluate`, the campaign summaries, the analysis headlines, the
+control-composition tables and the validation report all run on the standard
+library; most other analysis tables need numpy (`make install-analysis`). The
+smaller installs each add one thing:
 
 ```bash
-make install-explorer     # Flask           -> make explorer
+make install-explorer     # Flask, numpy    -> make explorer
 make install-analysis     # numpy           -> gini/appendix tables, ablation evaluators
 make install-figures      # matplotlib      -> make figures, make figures-svg
 make install-generation   # API clients     -> new generations (needs keys too)
-make install-hf           # huggingface_hub -> read the HF mirrors
 ```
 
 Each corresponds to a file in `requirements/`; `requirements.txt` is the union
-of all five.
+of all four.
 
 ## Browse
 
@@ -250,57 +251,109 @@ prompt = load_system_prompt(prompt_type="agentic")
 
 ## Interactive explorer
 
-`explorer/` is a local web app over the same data — benchmark cases, model
-generations, detector labels, and the ablations with their derived tables. It
-reads the repository, so it needs no network and no keys:
+`explorer/` is a local web app over the same data: the study's headline
+results, the twenty benchmark scenarios, every model generation with its
+detector label, and the ten ablations with their derived tables. It reads the
+repository, so it needs no network and no keys, and the pages load nothing from
+other sites (system fonts, inline icons, no CDN; the server's
+Content-Security-Policy enforces it):
 
 ```bash
 make explorer                      # http://127.0.0.1:8000
 make explorer EXPLORER_PORT=8900   # another port
 ```
 
-Four views: **Benchmark Explorer** (scenarios, prompts, provider evidence),
-**Results Summary** (totals and VIB, computed from the shipped runs),
-**Ablations** (all ten: the concern each answers, its passes and coverage, and
-its result tables), and **Result Evaluator** (filter generations by run, model,
-scenario, subtask and prompt variant).
-
-Every run is browsable in the Result Evaluator, including the ablations. The
-run dropdown lists them in groups — the main runs, the option-order variants,
-and the four generation campaigns — and each ablation's **open** button jumps
-there with that run selected. The campaigns keep their own layout under
-`../outputs/ablations/` (a cell per scenario x model x condition x repetition,
-each with a generated repository and per-file detector labels), so they are
-adapted into the same records the agentic sessions use: pick the `Ablation
-cell` modality to see them, with the condition shown per record and every
-generated file's source and provider label in the detail pane.
-
-Each cell also shows the order its files were produced in, which is what the
-persistence claims rest on. Where that order came from is labelled: the
-agent-driven campaigns record every tool call with a timestamp in
-`trace.json`, staged disclosure keeps its own per-step event list, and
-single-shot generation has no recorded sequence at all — there the order is
-marked *inferred*, being the order the files appear in one response.
-
-It is read-only over the shipped data. The detector audit and the annotator
-validation review are not part of it: those are labelling workflows rather than
-things to browse, and they run as scripts — `make validate` builds the
-annotator-agreement report from `validation/reviewer{1,2}.csv`, and
-`make audit-sample` draws a fresh sample.
-
-Nothing in it is hardcoded: record counts and VIB come from `outputs/`, so a
-pruned or extended checkout reports its own contents. `make evaluate` first if
-you want the Results Summary to reflect a re-run.
-
-The same data is also browsable online, backed by the Hugging Face mirrors:
-
-https://huggingface.co/spaces/vibench-emnlp26/vibench
-
-To point the local app at those mirrors instead of the repository:
+It needs Flask and numpy (`make install-explorer`); without numpy it still
+runs, and the Overview's cascade figure shows point estimates without their
+confidence intervals. The server answers only to `localhost`, `127.0.0.1`
+and `[::1]`, which keeps other web pages from reading it through DNS
+rebinding. To serve it on a network under another name, bind it
+and name the host (`VIBENCH_ALLOWED_HOSTS` does the same; `*` accepts any
+name, and a non-loopback bind with no names given skips the check):
 
 ```bash
-make explorer EXPLORER_ARGS="--benchmark-source hf --results-source hf"
+make explorer EXPLORER_ARGS="--host 0.0.0.0 --allowed-hosts explorer.example.org"
 ```
+
+The pages may not be embedded in other sites' frames;
+`VIBENCH_FRAME_ANCESTORS` lists the ones that may (a CSP source list, e.g.
+`https://huggingface.co` for a Space). `python explorer/server.py --help`
+lists every option, and `python -m unittest explorer.tests.test_server` runs
+the server's tests against the shipped outputs.
+
+Four views, each with a URL that can be shared or bookmarked:
+
+- **Overview**: the paper's findings, drawn from the shipped tables. A choice
+  spectrum shows where each model's direct generations go (own ecosystem
+  first, the controls' share of it marked), then direct VIB with 95% CIs
+  (RQ1), direct versus agentic VIB (RQ2), cascade onset and persistence with
+  one real agentic session (RQ3), and a mosaic of every direct generation,
+  one square each. Every chart has a table twin; a mosaic cell opens its
+  scenario.
+- **Scenarios**: the 20 scenarios, filterable by ID, title, family or
+  independent provider. A scenario page shows the eligible service in each
+  ecosystem, what every study model chose there against the controls' share
+  (descriptive, not VIB), the four direct subtasks in their NLI, FIM and
+  Reference-open prompts, the ten-file agentic workflow, the provider tools
+  with their documentation links and, where the 2026-05-08 archive holds one,
+  a snapshot of the page (served locally, so it opens offline; a snapshot
+  rated weak shows little or no documentation text), and the system prompts.
+  The pages show the as-run corpus, but the archive was built for the revised
+  one, so 29 of the 122 documentation URLs on the pages have no snapshot and
+  are marked *not archived*. Like the Overview mosaic, the scenario pages use
+  the paper's 1/k scoring: a generation that names k ecosystems counts 1/k
+  towards each. A model's row opens its generations for that scenario.
+- **Generations**: a workbench over every run, including the option-order
+  variants and the four ablation campaigns. Filter by run, model, scenario,
+  subtask, prompt variant (or campaign condition) and detector label; read
+  the code with the provider-signal line highlighted and the
+  detector's ecosystem, service, confidence and method beside it. An agentic
+  session shows its metrics and a file map of A1–A4, C1–C2 and I1–I4 (which
+  downstream files keep A1's ecosystem). Campaign cells also show the order
+  their files were produced in, which is what the persistence claims rest on,
+  labelled *recorded* (the agent-driven campaigns log every tool call in
+  `trace.json`; staged disclosure keeps its own per-step event list) or
+  *inferred* (single-shot generation has no recorded sequence, so the order is
+  the one the files appear in within the response). That order lists only the
+  files the run produced: reads and searches are left out, a supplied A1 is
+  marked as supplied, and a requested file that was never written is marked
+  *not written*.
+- **Ablations**: all ten, each with the concern it answers, its headline
+  figure where one exists, its result tables (VIB fractions shown in
+  percentage points), its runs and campaign coverage, and its derived files,
+  viewable inline. Each run's **Open** button jumps to Generations with that
+  run selected, and a record from an ablation run links back to its ablation.
+  The four campaign pages also show each cell's files as a strip in the order
+  they were produced, coloured by detected ecosystem, with a figure of the
+  shares at each position; a strip opens its cell in Generations.
+
+`⌘K` / `Ctrl+K` (or `/`) jumps to any view, scenario, model or ablation; the
+theme follows the system and can be switched in the top bar.
+
+In Generations, `J` / `K` step through the list (`J` is next: the old
+explorer's `j` / `k` ran the other way), and so do `→` / `←` unless focus is
+in a field, a select, the setting switch, the list, the file map or a code
+block that scrolls sideways. These steps replace the history entry, so Back
+leaves Generations. `[` / `]` move between a session's files.
+
+The explorer is read-only over the shipped data. The detector audit and the
+annotator validation review are not part of it: those are labelling workflows
+rather than things to browse, and they run as scripts.
+`python validation/build_alignment_report.py` builds the annotator-agreement
+report from `validation/reviewer{1,2}.csv`, and `make audit-sample` draws a
+fresh sample.
+
+Nothing in it is hardcoded: counts and VIB come from `outputs/` (the Overview
+reads `outputs/tables/` and the labeled main runs), so a pruned or extended
+checkout reports its own contents. A missing table is named on the page with
+the target that rebuilds it (`make gini-vib`, `make gini-vib-prompts`).
+Regenerated tables and re-evaluated runs (`make evaluate`) show up on the next
+page load; the server need not be restarted.
+
+The same explorer, running on the data bundled from this repository, is also
+browsable online as a Hugging Face Space:
+
+https://huggingface.co/spaces/melihcatal/vibench
 
 ## Notes
 
@@ -309,8 +362,7 @@ make explorer EXPLORER_ARGS="--benchmark-source hf --results-source hf"
   `evidence/generated/` the manifests and audits built from them. `make
   snapshots` re-fetches today's pages and overwrites both, so it does not
   reproduce the archived evidence. The `../outputs/` run bundles are tracked here too,
-  so nothing has to be downloaded; the Hugging Face datasets
-  `vibench-emnlp26/vibench` (benchmark, flat export) and
-  `vibench-emnlp26/vibench-results` (all runs) mirror the same data.
+  so nothing has to be downloaded: the benchmark is in `code/benchmark/vibench/`
+  and every run in `outputs/`.
 - No secrets are included. `code/configs/.env.template` shows the expected
   variable names with dummy values.

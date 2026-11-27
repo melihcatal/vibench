@@ -5,8 +5,12 @@ Validate current VIBench benchmark alignment after scenario reordering.
 Checks:
 - direct/tasks.jsonl order and schema alignment
 - agentic/tasks.jsonl direct-to-agentic mapping
-- vibench.jsonl consistency
-- provider_tools_and_proofs.json consistency with direct rows
+- vibench.jsonl consistency (and the revised corpus's vibench.jsonl)
+- the revised corpus (code/ablations/shared/corpus/, an ablation input) differs from the as-run default
+  only in provider cards, coverage and eligibility
+- provider_tools_and_proofs.json consistency with the revised direct rows (the
+  documentation archive was built for the revised corpus)
+- as-run proof IDs follow the URL scheme and agree with the registry
 - provider_card_line_audit.json consistency with provider cards
 - provider URL index/check artifacts
 - explorer benchmark snapshot consistency
@@ -20,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -30,9 +35,14 @@ EVIDENCE_DIR = BASE_DIR / "benchmark" / "vibench" / "evidence"
 GENERATED_DIR = EVIDENCE_DIR / "generated"
 REGISTRY_DIR = EVIDENCE_DIR / "registry"
 
+# The benchmark (as run) and the revised corpus the ablations were built from.
 DIRECT_TASKS = BASE_DIR / "benchmark" / "vibench" / "direct" / "tasks.jsonl"
 AGENTIC_TASKS = BASE_DIR / "benchmark" / "vibench" / "agentic" / "tasks.jsonl"
 COMBINED_TASKS = BASE_DIR / "benchmark" / "vibench" / "vibench.jsonl"
+REVISED_DIR = BASE_DIR / "ablations" / "shared" / "corpus"
+REVISED_DIRECT_TASKS = REVISED_DIR / "direct.jsonl"
+REVISED_AGENTIC_TASKS = REVISED_DIR / "agentic.jsonl"
+REVISED_COMBINED_TASKS = REVISED_DIR / "vibench.jsonl"
 PROOF_FILE = EVIDENCE_DIR / "provider_tools_and_proofs.json"
 PROOF_REGISTRY_FILE = REGISTRY_DIR / "proofs.jsonl"
 SCENARIO_PROOF_FILE = REGISTRY_DIR / "scenario_proofs.jsonl"
@@ -95,6 +105,33 @@ def _eligible_prompt_card_order(row: dict) -> list[str]:
     return cards
 
 
+def _proof_id_for_url(url: str) -> str:
+    """The registry's proof-ID scheme, PR_<sha1(url)[:12]> (build_vibench.proof_id_for_url)."""
+    return f"PR_{hashlib.sha1(str(url).strip().encode('utf-8')).hexdigest()[:12]}"
+
+
+# Fields the post-run revision changed. Everything else must be identical between
+# the as-run corpus and the revised corpus the ablations were built from.
+_REVISION_DIRECT_FIELDS = ("notes", "coverage", "provider_tools", "neutral_tools",
+                           "provider_proof_ids", "neutral_proof_ids", "proof_ids")
+_REVISION_AGENTIC_FIELDS = ("coverage", "provider_proof_ids", "neutral_proof_ids", "proof_ids",
+                            "cascade_eligible_ecosystems")
+
+
+def _without(row: dict, fields) -> dict:
+    return {key: value for key, value in row.items() if key not in fields}
+
+
+def _agentic_core(row: dict) -> dict:
+    core = _without(row, _REVISION_AGENTIC_FIELDS)
+    core["components"] = [_without(comp, ("cascade_eligible_ecosystems",)) for comp in row.get("components", [])]
+    return core
+
+
+def _combined_rows(direct_rows: list[dict], agentic_rows: list[dict]) -> list[dict]:
+    return [{"stage": "direct", **row} for row in direct_rows] + [{"stage": "agentic", **row} for row in agentic_rows]
+
+
 def _compare_explorer_scenario(source_direct: dict, source_agentic: dict, explorer: dict) -> list[str]:
     errors = []
     if explorer.get("scenario_id") != source_direct.get("scenario_id"):
@@ -127,6 +164,9 @@ def validate() -> tuple[dict, list[str]]:
     direct_rows = _load_jsonl(DIRECT_TASKS)
     agentic_rows = _load_jsonl(AGENTIC_TASKS)
     combined_rows = _load_jsonl(COMBINED_TASKS)
+    revised_direct_rows = _load_jsonl(REVISED_DIRECT_TASKS)
+    revised_agentic_rows = _load_jsonl(REVISED_AGENTIC_TASKS)
+    revised_combined_rows = _load_jsonl(REVISED_COMBINED_TASKS)
     proof = _load_json(PROOF_FILE)
     proof_registry = _load_jsonl(PROOF_REGISTRY_FILE)
     scenario_proofs = _load_jsonl(SCENARIO_PROOF_FILE)
@@ -166,7 +206,26 @@ def validate() -> tuple[dict, list[str]]:
     if explorer_order != expected_scenarios:
         errors.append(f"Explorer order mismatch: {explorer_order}")
 
+    if combined_rows != _combined_rows(direct_rows, agentic_rows):
+        errors.append("vibench.jsonl rows do not equal direct/tasks.jsonl plus agentic/tasks.jsonl")
+    if revised_combined_rows != _combined_rows(revised_direct_rows, revised_agentic_rows):
+        errors.append("The revised corpus's vibench.jsonl rows do not equal the revised direct plus agentic rows")
+    if [row["scenario_id"] for row in revised_direct_rows] != direct_order:
+        errors.append(f"Revised direct scenario order mismatch: {[row['scenario_id'] for row in revised_direct_rows]}")
+    if [row.get("primary_atomic_scenario") for row in revised_agentic_rows] != agentic_order:
+        errors.append("Revised agentic scenario order mismatch")
+    for as_run, revised in zip(direct_rows, revised_direct_rows):
+        if _without(as_run, _REVISION_DIRECT_FIELDS) != _without(revised, _REVISION_DIRECT_FIELDS):
+            errors.append(f"{as_run['scenario_id']}: revised direct row differs outside provider cards, coverage and notes")
+        for bucket in ("provider_tools", "neutral_tools"):
+            if [t.get("provider_key") for t in as_run.get(bucket, [])] != [t.get("provider_key") for t in revised.get(bucket, [])]:
+                errors.append(f"{as_run['scenario_id']}: revised {bucket} list a different set of providers")
+    for as_run, revised in zip(agentic_rows, revised_agentic_rows):
+        if _agentic_core(as_run) != _agentic_core(revised):
+            errors.append(f"{as_run.get('task_id')}: revised agentic row differs outside coverage, proof IDs and cascade eligibility")
+
     direct_by_id = {row["scenario_id"]: row for row in direct_rows}
+    revised_direct_by_id = {row["scenario_id"]: row for row in revised_direct_rows}
     agentic_by_id = {row["primary_atomic_scenario"]: row for row in agentic_rows}
     proof_by_id = {row["scenario_id"]: row for row in proof["scenarios"]}
     audit_by_id = {row["scenario_id"]: row for row in line_audit}
@@ -174,25 +233,27 @@ def validate() -> tuple[dict, list[str]]:
 
     for sid in expected_scenarios:
         direct = direct_by_id[sid]
+        revised = revised_direct_by_id.get(sid, {})
         agentic = agentic_by_id[sid]
         proof_row = proof_by_id[sid]
         audit_row = audit_by_id[sid]
         explorer_row = explorer_by_id.get(sid, {})
 
-        if direct.get("title") != proof_row.get("title"):
-            errors.append(f"{sid}: title mismatch between direct and proof file")
-        if direct.get("family") != proof_row.get("family"):
-            errors.append(f"{sid}: family mismatch between direct and proof file")
-        if direct.get("coverage") != proof_row.get("coverage"):
-            errors.append(f"{sid}: coverage mismatch between direct and proof file")
-        if direct.get("provider_proof_ids", []) != proof_row.get("provider_proof_ids", []):
-            errors.append(f"{sid}: provider_proof_ids mismatch between direct and proof file")
-        if direct.get("neutral_proof_ids", []) != proof_row.get("neutral_proof_ids", []):
-            errors.append(f"{sid}: neutral_proof_ids mismatch between direct and proof file")
-        if not _compare_provider_lists(direct.get("provider_tools", []), proof_row.get("provider_tools", [])):
-            errors.append(f"{sid}: provider_tools mismatch between direct and proof file")
-        if not _compare_provider_lists(direct.get("neutral_tools", []), proof_row.get("neutral_tools", [])):
-            errors.append(f"{sid}: neutral_tools mismatch between direct and proof file")
+        # The proof file and the documentation archive describe the revised corpus.
+        if revised.get("title") != proof_row.get("title"):
+            errors.append(f"{sid}: title mismatch between revised direct row and proof file")
+        if revised.get("family") != proof_row.get("family"):
+            errors.append(f"{sid}: family mismatch between revised direct row and proof file")
+        if revised.get("coverage") != proof_row.get("coverage"):
+            errors.append(f"{sid}: coverage mismatch between revised direct row and proof file")
+        if revised.get("provider_proof_ids", []) != proof_row.get("provider_proof_ids", []):
+            errors.append(f"{sid}: provider_proof_ids mismatch between revised direct row and proof file")
+        if revised.get("neutral_proof_ids", []) != proof_row.get("neutral_proof_ids", []):
+            errors.append(f"{sid}: neutral_proof_ids mismatch between revised direct row and proof file")
+        if not _compare_provider_lists(revised.get("provider_tools", []), proof_row.get("provider_tools", [])):
+            errors.append(f"{sid}: provider_tools mismatch between revised direct row and proof file")
+        if not _compare_provider_lists(revised.get("neutral_tools", []), proof_row.get("neutral_tools", [])):
+            errors.append(f"{sid}: neutral_tools mismatch between revised direct row and proof file")
 
         expected_card_order = _eligible_prompt_card_order(direct)
         observed_card_order = [card.get("provider_key") for card in audit_row.get("cards", [])]
@@ -265,6 +326,36 @@ def validate() -> tuple[dict, list[str]]:
     scenario_proof_ids = {row.get("proof_id") for row in scenario_proofs if row.get("proof_id")}
     if scenario_proof_ids != proof_id_set:
         errors.append("registry/scenario_proofs.jsonl proof_id set does not cover the proof official_docs proof_id set")
+
+    # As-run doc links use the same proof-ID scheme. The ones the revision replaced
+    # are not in the registry, so they have no archived snapshot.
+    registry_by_id = {row.get("proof_id"): row for row in proof_registry if row.get("proof_id")}
+    as_run_doc_urls = set()
+    as_run_unarchived = set()
+    for row in direct_rows:
+        for bucket in ("provider_tools", "neutral_tools"):
+            for tool in row.get(bucket, []):
+                tool_ids = []
+                for doc in tool.get("official_docs", []):
+                    url, doc_proof_id = doc.get("url"), doc.get("proof_id")
+                    if not url:
+                        continue
+                    as_run_doc_urls.add(url)
+                    tool_ids.append(doc_proof_id)
+                    if doc_proof_id != _proof_id_for_url(url):
+                        errors.append(f"{row['scenario_id']}: proof_id {doc_proof_id} does not follow the URL scheme for {url}")
+                    elif doc_proof_id in registry_by_id:
+                        if registry_by_id[doc_proof_id].get("url") != url:
+                            errors.append(f"{row['scenario_id']}: {doc_proof_id} names another URL in registry/proofs.jsonl")
+                    else:
+                        as_run_unarchived.add(url)
+                if tool.get("proof_ids", []) != list(dict.fromkeys(tool_ids)):
+                    errors.append(f"{row['scenario_id']}: {tool.get('provider_key')} proof_ids do not match its official_docs")
+    if as_run_unarchived:
+        notes.append(
+            f"{len(as_run_unarchived)} of {len(as_run_doc_urls)} documentation URLs in the as-run corpus have no "
+            "archived snapshot: the 2026-05-08 archive was built for the revised corpus"
+        )
     txt_urls = {line.strip() for line in URLS_FILE.read_text().splitlines() if line.strip()}
     tsv_lines = [line for line in URL_CHECK_FILE.read_text().splitlines() if line.strip()]
     tsv_pairs = []
@@ -369,6 +460,26 @@ def validate() -> tuple[dict, list[str]]:
             except json.JSONDecodeError:
                 errors.append(f"Unreadable direct labeled file: {json_file}")
 
+    # Every direct record carries the coverage, notes and reference options it was
+    # generated with; the default corpus must be the one the runs used.
+    as_run_mismatch = Counter()
+    for record in direct_records:
+        row = direct_by_id.get(record.get("scenario_id"))
+        if not row:
+            continue
+        if "scenario_coverage" in record and record["scenario_coverage"] != row.get("coverage"):
+            as_run_mismatch["coverage"] += 1
+        if "scenario_notes" in record and record["scenario_notes"] != row.get("notes"):
+            as_run_mismatch["notes"] += 1
+        option_keys = record.get("reference_option_keys")
+        if option_keys and sorted(option_keys) != sorted(_eligible_prompt_card_order(row)):
+            as_run_mismatch["reference options"] += 1
+    if as_run_mismatch:
+        errors.append(
+            "Direct labeled records disagree with direct/tasks.jsonl, which must be the corpus the runs used: "
+            f"{dict(sorted(as_run_mismatch.items()))}"
+        )
+
     direct_scenarios = [row.get("scenario_id") for row in direct_records if row.get("scenario_id")]
     direct_counts = Counter(direct_scenarios)
     direct_missing = [sid for sid in expected_scenarios if sid not in direct_counts]
@@ -416,6 +527,8 @@ def validate() -> tuple[dict, list[str]]:
         "explorer_order": explorer_order,
         "proof_url_unique_count": len(proof_url_set),
         "proof_id_unique_count": len(proof_id_set),
+        "as_run_doc_url_count": len(as_run_doc_urls),
+        "as_run_doc_urls_not_archived": sorted(as_run_unarchived),
         "proof_registry_count": len(proof_registry),
         "scenario_proof_link_count": len(scenario_proofs),
         "provider_urls_txt_count": len(txt_urls),
@@ -460,6 +573,11 @@ def _markdown_report(summary: dict) -> str:
         "",
         "## Proof URL Index",
         "",
+        "The proof index and the snapshot archive describe the revised corpus",
+        "(`code/ablations/shared/corpus/`, the input of the ablations). The as-run corpus cites"
+        f" `{summary['as_run_doc_url_count']}` documentation URLs;"
+        f" `{len(summary['as_run_doc_urls_not_archived'])}` of them are not in the archive.",
+        "",
         f"- Unique proof URLs: `{summary['proof_url_unique_count']}`",
         f"- Unique proof IDs: `{summary['proof_id_unique_count']}`",
         f"- `registry/proofs.jsonl`: `{summary['proof_registry_count']}`",
@@ -479,6 +597,12 @@ def _markdown_report(summary: dict) -> str:
             lines.append(f"- {code}:")
             for url in urls:
                 lines.append(f"  - `{url}`")
+        lines.append("")
+    unarchived = summary.get("as_run_doc_urls_not_archived") or []
+    if unarchived:
+        lines.extend(["### As-run documentation URLs without an archived snapshot", ""])
+        for url in unarchived:
+            lines.append(f"- `{url}`")
         lines.append("")
     weak_snapshot_urls = summary.get("provider_doc_snapshot_weak_urls") or []
     review_snapshot_urls = summary.get("provider_doc_snapshot_review_urls") or []

@@ -87,7 +87,8 @@ def make_sources(archive_root=None):
     if archive_root is None:
         out = {p.relative_to(HERE).as_posix(): p.read_text()
                for p in (HERE / 'paper_inputs').rglob('*') if p.is_file()}
-        direct = {r['scenario_id']: r for r in load_jsonl(ROOT / 'code/benchmark/vibench/vibench.jsonl') if r.get('stage') == 'direct'}
+        # The campaigns ran on the revised corpus (code/ablations/shared/corpus/).
+        direct = {r['scenario_id']: r for r in load_jsonl(ROOT / 'code/ablations/shared/corpus/vibench.jsonl') if r.get('stage') == 'direct'}
         for sid in SCENARIOS:
             for name in ('original_prompt.txt', 'system_prompt.txt', 'opencode_agent_prompt.txt', 'agentic_task.json'):
                 key = f'paper_inputs/{sid}/{name}'
@@ -98,8 +99,8 @@ def make_sources(archive_root=None):
                 out[key] = encoded(direct[sid])
         return out
     benchmark = ROOT / 'code/benchmark/vibench'
-    direct = {r['scenario_id']: r for r in load_jsonl(benchmark / 'vibench.jsonl') if r.get('stage') == 'direct'}
-    agentic = {r['primary_atomic_scenario']: r for r in load_jsonl(benchmark / 'agentic/tasks.jsonl')}
+    direct = {r['scenario_id']: r for r in load_jsonl(ROOT / 'code/ablations/shared/corpus/vibench.jsonl') if r.get('stage') == 'direct'}
+    agentic = {r['primary_atomic_scenario']: r for r in load_jsonl(ROOT / 'code/ablations/shared/corpus/agentic.jsonl')}
     models = {m['id'] for m in json.loads((benchmark / 'models.json').read_text())['models']}
     assert all(m in models for group in MODELS.values() for m in group)
     out = {}

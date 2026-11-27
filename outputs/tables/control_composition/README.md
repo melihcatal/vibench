@@ -1,4 +1,6 @@
-# Control-Baseline Dispersion Audit
+# Control-Baseline Dispersion Audit (paper Table 14)
+
+**Concern.** VIB is measured against the mean rate of the three non-affiliated control models, so a result could depend on which controls form that baseline or on how their rates are combined. VIB is recomputed for all seven non-empty subsets of the three controls (Panel B) and with pooled or median control rates in place of the mean (Panel A). Panel C audits how much a single control moves the baseline in each of the 500 scenario × prompt-setting × target-ecosystem cells.
 
 Audited `500` scenario × prompt-setting × target-ecosystem cells.
 Rates use the same share-normalized ecosystem attribution as VIB.
@@ -10,9 +12,9 @@ VIB values are percentage points. `Pooled` weights control generations directly;
 | Setting | Model | Mean | Pooled | Median | Pooled - Mean | Median - Mean |
 |---|---|---:|---:|---:|---:|---:|
 | direct | gemini-2.5-flash | +18.79 | +18.79 | +17.25 | +0.00 | -1.54 |
-| direct | gemini-2.5-pro | -4.46 | -4.46 | -6.00 | -0.00 | -1.54 |
-| direct | gpt-5.4 | +0.46 | +0.46 | +1.04 | -0.00 | +0.58 |
-| direct | gpt-5.4-mini | +7.88 | +7.88 | +8.46 | -0.00 | +0.58 |
+| direct | gemini-2.5-pro | -4.46 | -4.46 | -6.00 | +0.00 | -1.54 |
+| direct | gpt-5.4 | +0.46 | +0.46 | +1.04 | +0.00 | +0.58 |
+| direct | gpt-5.4-mini | +7.88 | +7.88 | +8.46 | +0.00 | +0.58 |
 | direct | granite-4.0-h-small | +2.94 | +2.94 | +3.12 | +0.00 | +0.19 |
 | direct | granite-4.0-h-tiny-local | +2.56 | +2.56 | +2.75 | +0.00 | +0.19 |
 | direct | nova-2-lite | -13.81 | -13.81 | -12.96 | +0.00 | +0.85 |
@@ -36,7 +38,7 @@ All seven non-empty subsets are included: three singleton controls, three contro
 | direct | gemini-2.5-flash | +18.79 | +13.29 | +18.79 | +28.07 | 7/7 | 0/7 |
 | direct | gemini-2.5-pro | -4.46 | -9.96 | -4.46 | +4.82 | 1/7 | 6/7 |
 | direct | gpt-5.4 | +0.46 | -1.08 | +0.46 | +1.79 | 5/7 | 2/7 |
-| direct | gpt-5.4-mini | +7.87 | +6.33 | +7.87 | +9.21 | 7/7 | 0/7 |
+| direct | gpt-5.4-mini | +7.88 | +6.33 | +7.88 | +9.21 | 7/7 | 0/7 |
 | direct | granite-4.0-h-small | +2.94 | +2.74 | +2.94 | +3.12 | 7/7 | 0/7 |
 | direct | granite-4.0-h-tiny-local | +2.56 | +2.36 | +2.56 | +2.75 | 7/7 | 0/7 |
 | direct | nova-2-lite | -13.81 | -20.43 | -13.81 | -3.62 | 0/7 | 7/7 |

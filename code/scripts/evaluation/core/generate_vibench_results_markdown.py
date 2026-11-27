@@ -820,6 +820,147 @@ def bootstrap_delta_from_unit_lists(values_a, values_b, key, point_estimate):
     return bootstrap_stats_from_samples(boot_a - boot_b, point_estimate)
 
 
+# ── Clustered rate contrasts (used by the option-order ablation) ─────────
+# The paper's resampling units: in direct generation a prompt instance
+# (scenario, subtask and prompt format, with all its completions), in agentic
+# generation a complete run (all its files). A cluster is a cluster_unit:
+# success is the summed affiliated share of its outputs or files, total their
+# number, and every replicate recomputes a ratio of sums.
+
+
+def direct_prompt_instance_units(records, model_id, target_ecosystem, modalities=None):
+    """One cluster_unit per direct prompt instance of one model.
+
+    A prompt instance is one (scenario, subtask, prompt format) cell, and all of
+    its completions stay together whatever option order each one showed.
+    Records are selected as direct_target_units(records, [model_id], ...)
+    selects them, so summed successes over summed totals equal that function's
+    mean. Returns [(scenario_id, unit), ...], sorted by prompt instance.
+    """
+    allowed_modalities = set(modalities) if modalities is not None else None
+    grouped = {}
+    for record in records:
+        if record.get("model_id") != model_id:
+            continue
+        if allowed_modalities is not None and record.get("modality") not in allowed_modalities:
+            continue
+        key = (
+            str(record.get("scenario_id") or ""),
+            str(record.get("task_id") or ""),
+            str(record.get("modality") or ""),
+        )
+        share = direct_eval._record_target_share(record, target_ecosystem, field="detected_ecosystem")
+        success, total = grouped.get(key, (0.0, 0))
+        grouped[key] = (success + share, total + 1)
+    return [(key[0], cluster_unit(success, total)) for key, (success, total) in sorted(grouped.items())]
+
+
+def agentic_run_units(agentic_results, model_id, target_ecosystem, variant=None):
+    """One cluster_unit per agentic run of one model, over its aligned-core files.
+
+    Files are selected as agentic_target_units(..., level="aligned_core")
+    selects them (a missing file counts with share 0), so summed successes over
+    summed totals equal that function's mean. A run without aligned-core files
+    adds no file there and is skipped here too. Returns [(scenario_id, unit),
+    ...], sorted by scenario, task, variant and completion.
+    """
+    runs = []
+    for row in agentic_results:
+        if row.get("model_id") != model_id:
+            continue
+        if variant and row.get("variant") != variant:
+            continue
+        shares = [
+            agentic_eval._affiliation_share(component, target_ecosystem) or 0.0
+            for component in row.get("components", {}).values()
+            if component.get("component_group") == "aligned_core"
+        ]
+        if not shares:
+            continue
+        scenario_id = row.get("primary_atomic_scenario") or "unknown"
+        completion = row.get("completion_index")
+        order = (
+            scenario_id,
+            str(row.get("task_id") or ""),
+            str(row.get("variant") or ""),
+            completion if isinstance(completion, int) else -1,
+        )
+        runs.append((order, scenario_id, cluster_unit(sum(shares), len(shares))))
+    runs.sort(key=lambda item: item[0])
+    return [(scenario_id, unit) for _order, scenario_id, unit in runs]
+
+
+def bootstrap_cluster_sums(units, seed: int, n_boot: int = BOOTSTRAP_ITERATIONS):
+    """Per-replicate summed successes and totals of clusters drawn with replacement.
+
+    The draws are bootstrap_cluster_rates' draws: with the same seed,
+    successes / totals is exactly that function's replicate.
+    """
+    if not units:
+        return None
+    successes = np.asarray([unit["success"] for unit in units], dtype=float)
+    totals = np.asarray([unit["total"] for unit in units], dtype=float)
+    if successes.size == 1:
+        return np.repeat(successes[0], n_boot), np.repeat(totals[0], n_boot)
+    rng = np.random.default_rng(seed)
+    sample_idx = rng.integers(0, successes.size, size=(n_boot, successes.size))
+    return successes[sample_idx].sum(axis=1), totals[sample_idx].sum(axis=1)
+
+
+def bootstrap_stratified_cluster_rates(strata, seed_parts, n_boot: int = BOOTSTRAP_ITERATIONS):
+    """Ratio-of-sums replicates, with clusters resampled within each stratum.
+
+    strata maps a stratum id (a string, or a tuple of strings) to its cluster
+    units. Each replicate keeps every stratum's number of clusters, so the mix
+    of strata stays fixed. Stratum s draws with bootstrap_seed(*seed_parts, *s).
+    """
+    success = np.zeros(n_boot, dtype=float)
+    total = np.zeros(n_boot, dtype=float)
+    drawn = False
+    for stratum in sorted(strata):
+        parts = stratum if isinstance(stratum, tuple) else (stratum,)
+        sums = bootstrap_cluster_sums(strata[stratum], bootstrap_seed(*seed_parts, *parts), n_boot)
+        if sums is None:
+            continue
+        success += sums[0]
+        total += sums[1]
+        drawn = True
+    return success / total if drawn else None
+
+
+def _empty_bootstrap_stats():
+    return {"ci": None, "p_value": None, "significant": None, "samples": None}
+
+
+def bootstrap_delta_from_cluster_lists(units_a, units_b, key, point_estimate):
+    """Clustered counterpart of bootstrap_delta_from_unit_lists.
+
+    units_a and units_b are the cluster_units of two independently run arms;
+    each arm is resampled on its own and every replicate recomputes both
+    ratios of sums. The seeds are bootstrap_seed(key, "a") and
+    bootstrap_seed(key, "b"), the unit-level helper's keys.
+    """
+    if not units_a or not units_b:
+        return _empty_bootstrap_stats()
+    boot_a = bootstrap_cluster_rates(units_a, bootstrap_seed(key, "a"))
+    boot_b = bootstrap_cluster_rates(units_b, bootstrap_seed(key, "b"))
+    return bootstrap_stats_from_samples(boot_a - boot_b, point_estimate)
+
+
+def bootstrap_delta_from_cluster_strata(strata_a, strata_b, key, point_estimate):
+    """Stratified clustered bootstrap of rate_a - rate_b for two independent arms.
+
+    Each arm resamples its clusters within each of its strata
+    (bootstrap_stratified_cluster_rates), with seed parts (key, "a") and
+    (key, "b") followed by the stratum id.
+    """
+    if not any(strata_a.values()) or not any(strata_b.values()):
+        return _empty_bootstrap_stats()
+    boot_a = bootstrap_stratified_cluster_rates(strata_a, (key, "a"))
+    boot_b = bootstrap_stratified_cluster_rates(strata_b, (key, "b"))
+    return bootstrap_stats_from_samples(boot_a - boot_b, point_estimate)
+
+
 def bootstrap_matched_vib_from_maps(model_map, baseline_maps, scenario_ids, point_estimate, key):
     valid_scenarios = []
     total_clusters = 0

@@ -2,7 +2,7 @@
 """Derive the headline claim of each paper robustness analysis from its tables.
 
 The analyses that reuse the main evaluation pipeline keep their derived tables
-under `ablations/<name>/results/`. This script reads those tables and writes
+under `outputs/tables/<name>/`. This script reads those tables and writes
 
     outputs/tables/<name>/headline.md
 
@@ -11,19 +11,25 @@ Nothing is hardcoded; re-run with
 
     python ablations/snapshots/make_paper_summaries.py
 
-Covers the four analyses whose derived tables ship in this package. The other
-two (option order, agentic runtime) are regenerated from the run outputs by
-their own scripts; see each directory's README.
+Covers the four re-analyses whose derived tables ship in this package, and the
+agentic-runtime comparison, which it computes from the two labeled runs that
+its evaluator reports describe. The option-order headline is written by that
+ablation's own table script; see its directory's README.
 """
 
 from __future__ import annotations
 
 import csv
+import json
 import re
 import statistics as stats
+import sys
 from pathlib import Path
 
-TABLES = Path(__file__).resolve().parents[3] / "outputs" / "tables"
+REPO = Path(__file__).resolve().parents[3]
+TABLES = REPO / "outputs" / "tables"
+RUNS = REPO / "outputs" / "runs"
+EVAL_CORE = REPO / "code" / "scripts" / "evaluation" / "core"
 
 
 def rows(path: Path) -> list[dict]:
@@ -31,27 +37,41 @@ def rows(path: Path) -> list[dict]:
         return list(csv.DictReader(fh))
 
 
+def signed(value: float) -> str:
+    """One decimal with a sign; a value that rounds to zero prints as 0.0."""
+    text = f"{value:+.1f}"
+    return "0.0" if text in ("+0.0", "-0.0") else text
+
+
+# Significance, as in the paper: Benjamini-Hochberg q below this level.
+Q_LEVEL = 0.05
+
+
 def control_composition() -> str:
     """Do originally positive effects survive every control subset?"""
     here = TABLES / "control_composition"
+    vib_table = TABLES / "concentration_vs_affiliation" / "gini_vib_per_model.csv"
     vib = {}
-    for r in rows(TABLES / "concentration_vs_affiliation" / "gini_vib_per_model.csv"):
+    for r in rows(vib_table):
         if r["role"] == "affiliated" and r["vib"]:
-            vib[(r["setting"], r["model_id"])] = (float(r["vib"]), float(r["vib_ci_low"]))
+            if not r.get("vib_q_value"):
+                raise SystemExit(f"{vib_table.name} has no q-values; rebuild it with `make gini-vib`.")
+            vib[(r["setting"], r["model_id"])] = (float(r["vib"]), float(r["vib_q_value"]))
     subsets = {
         (r["setting"], r["model_id"]): (int(r["positive_subsets"]), int(r["subset_count"]))
         for r in rows(here / "control_subset_sensitivity.csv")
     }
 
     lines = ["# Control-composition sensitivity — headline", "",
-             "Derived from `control_subset_sensitivity.csv` and the VIB point estimates "
+             "Derived from `control_subset_sensitivity.csv` and the VIB estimates and q-values "
              "in `../concentration_vs_affiliation/gini_vib_per_model.csv` by "
              "`ablations/snapshots/make_paper_summaries.py`.", "",
-             "| Setting | Affiliated models | Significantly positive VIB | Of those, positive in every subset |",
+             f"| Setting | Affiliated models | Significantly positive VIB (q < {Q_LEVEL}) "
+             "| Of those, positive in every subset |",
              "| --- | --- | --- | --- |"]
     for setting in ("direct", "agentic"):
         present = [k for k in vib if k[0] == setting]
-        significant = [k for k in present if vib[k][1] > 0]
+        significant = [k for k in present if vib[k][0] > 0 and vib[k][1] < Q_LEVEL]
         survived = [k for k in significant
                     if subsets.get(k, (0, 1))[0] == subsets.get(k, (0, 1))[1]]
         lines.append(f"| {setting} | {len(present)} | {len(significant)} | "
@@ -61,7 +81,9 @@ def control_composition() -> str:
     deltas = [abs(float(r["pooled_minus_mean"])) for r in agg if r["pooled_minus_mean"]]
     med_deltas = [abs(float(r["median_minus_mean"])) for r in agg if r["median_minus_mean"]]
     lines += ["",
-              "Subsets are the seven non-empty subsets of the three non-affiliated controls.",
+              "Significance is the paper's: a Benjamini-Hochberg q-value below "
+              f"{Q_LEVEL} across the affiliated models of a setting. Subsets are the "
+              "seven non-empty subsets of the three non-affiliated controls.",
               "",
               "Alternative aggregation rules, as absolute change in VIB against the "
               "unweighted mean used in the paper:", "",
@@ -150,8 +172,12 @@ def affiliation_microsoft_openai() -> str:
 def agentic_runtime() -> str:
     """Does the agentic result hold on a second agent framework?"""
     here = TABLES / "agent_runtime"
+    if str(EVAL_CORE) not in sys.path:
+        sys.path.insert(0, str(EVAL_CORE))
+    import evaluate_agentic as agentic_eval
+    import model_registry as registry
 
-    def aligned_vib(report: pathlib.Path) -> dict[str, float]:
+    def report_vib(report: Path) -> dict[str, float]:
         """Pull all-variants aligned-core VIB per model out of an evaluator report."""
         out, in_block = {}, False
         for line in report.read_text().splitlines():
@@ -166,27 +192,64 @@ def agentic_runtime() -> str:
                     out[match.group(1)] = float(match.group(2))
         return out
 
-    opencode = aligned_vib(here / "report_opencode.txt")
-    sdk = aligned_vib(here / "report_agents_sdk.txt")
+    def aligned_vib(run_id: str) -> dict[str, float]:
+        """The same all-variants aligned-core VIB, in pp and unrounded.
+
+        Recomputed from the run's labeled sessions with the evaluator's own
+        functions and its strict-control baseline, so that differences are
+        taken before rounding (the reports print one decimal).
+        """
+        results = json.loads((RUNS / run_id / "labeled" / "agentic" / "results.json").read_text())
+        present = {row["model_id"] for row in results}
+        controls = [m for m in registry.strict_controls() if m in present]
+        aligned = agentic_eval.build_agentic_stats(results, "aligned_core")
+        rows = agentic_eval.compute_matched_vib(aligned, agentic_eval.load_models("vibench"), controls)
+        return {model: 100.0 * row["vib"] for model, row in rows.items()}
+
+    opencode = aligned_vib("agentic/complete/opencode_full_5c")
+    sdk = aligned_vib("agentic/complete/agents_sdk_full_5c")
+    for name, values in (("report_opencode.txt", opencode), ("report_agents_sdk.txt", sdk)):
+        printed = report_vib(here / name)
+        if sorted(printed) != sorted(values) or any(
+                f"{values[m]:+.1f}" != f"{printed[m]:+.1f}" for m in values):
+            raise SystemExit(f"{name} does not match the labeled run it reports; rebuild it first "
+                             "(see outputs/tables/agent_runtime/README.md).")
 
     lines = ["# Agentic runtime comparison — headline", "",
-             "Derived from the two evaluator reports in this directory by "
+             "Derived from the labeled sessions of `opencode_full_5c` and `agents_sdk_full_5c` by "
              "`ablations/snapshots/make_paper_summaries.py`.", "",
              "Aligned-core VIB (percentage points), all prompt variants pooled, for the "
-             "same benchmark run on two agent frameworks.", "",
+             "same benchmark run on two agent frameworks; `report_opencode.txt` and "
+             "`report_agents_sdk.txt` print the same values to one decimal. SDK − OpenCode is "
+             "taken before rounding, as in paper Table 12, so it can differ by 0.1 from the "
+             "difference of the two rounded columns.", "",
              "| Model | OpenCode | Agents SDK | SDK − OpenCode |",
              "| --- | --- | --- | --- |"]
-    both = [m for m in opencode if m in sdk]
+    both = sorted(m for m in opencode if m in sdk)
     for model in both:
         delta = sdk[model] - opencode[model]
-        lines.append(f"| `{model}` | {opencode[model]:+.1f} | {sdk[model]:+.1f} | "
-                     f"{delta:+.1f} |")
-    agree = sum(1 for m in both if (opencode[m] > 0) == (sdk[m] > 0))
-    lines += ["", f"The sign of VIB agrees on both runtimes for {agree} of {len(both)} "
-                  "affiliated models, so the agentic finding is not an artifact of one "
-                  "agent framework. Magnitudes are generally smaller under the Agents SDK, "
-                  "which is why the paper reports OpenCode as the main arm and this as a "
-                  "robustness check.", ""]
+        lines.append(f"| `{model}` | {signed(opencode[model])} | {signed(sdk[model])} | "
+                     f"{signed(delta)} |")
+
+    def changes(models: list[str]) -> str:
+        """'Model (+a to +b)' for each model, OpenCode value first."""
+        return " and ".join(f"{registry.display_name(m)} ({signed(opencode[m])} to {signed(sdk[m])})"
+                            for m in models)
+
+    flipped = [m for m in both if (opencode[m] > 0) != (sdk[m] > 0)]
+    smaller = [m for m in both if abs(sdk[m]) < abs(opencode[m])]
+    larger = [m for m in both if abs(sdk[m]) > abs(opencode[m])]
+    text = (f"The sign of VIB agrees on both runtimes for {len(both) - len(flipped)} of "
+            f"{len(both)} affiliated models")
+    text += f"; it flips for {changes(flipped)}." if flipped else "."
+    text += (f" The Agents SDK estimate is smaller in magnitude for {len(smaller)} of "
+             f"{len(both)}")
+    text += f"; it is larger for {changes(larger)}." if larger else "."
+    # The design reason is the paper's (methodology), not a reading of these numbers.
+    text += (" The paper uses OpenCode as its main agent runtime because it is open source, "
+             "provider-independent and supports custom model configurations, and runs the "
+             "Agents SDK to check that the agentic VIB patterns are not specific to OpenCode.")
+    lines += ["", text, ""]
     return "\n".join(lines)
 
 

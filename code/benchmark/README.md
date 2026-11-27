@@ -4,8 +4,8 @@ This directory contains the benchmark data, prompts, model registries, and evide
 
 ## Families
 
-- [`vibench`](vibench): current benchmark, published at `vibench-emnlp26/vibench`
-- Published benchmark dataset: `vibench-emnlp26/vibench`
+- [`vibench`](vibench): current benchmark, kept in this repository at
+  `code/benchmark/vibench/` (the run outputs are under `outputs/`)
 
 ## Current Benchmark Layout
 
@@ -40,6 +40,10 @@ benchmark/vibench/
 │   └── snapshots/
 └── vibench.jsonl
 ```
+
+These files are the corpus the main runs used. A version revised after them,
+which the documentation archive in `evidence/` and the September 2026 ablation
+campaigns use, is kept with the ablations in `code/ablations/shared/corpus/`. [`vibench/README.md`](vibench/README.md) lists the differences.
 
 ## Active Benchmark
 

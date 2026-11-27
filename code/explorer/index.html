@@ -1,331 +1,140 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VIBench Explorer</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="VIBench Explorer: vertical integration bias in LLM code generation, read from the local replication package.">
+<title>VIBench Explorer</title>
+<script>
+/* Theme bootstrap, before first paint: a stored manual choice wins; 'system' follows the OS; otherwise light. */
+(function () {
+  var root = document.documentElement;
+  try {
+    var t = localStorage.getItem('vibench-theme');
+    if (t !== 'system') root.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  } catch (e) { root.setAttribute('data-theme', 'light'); /* storage blocked: light */ }
+  /* Opened from disk, the module scripts cannot load: show how to start the server (#boot-hint). The same
+     hint appears if js/app.js has not started after a few seconds for any other reason. */
+  if (location.protocol === 'file:') root.setAttribute('data-boot', 'file');
+  else setTimeout(function () { if (!root.hasAttribute('data-booted')) root.setAttribute('data-boot', 'stalled'); }, 4000);
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -5 32 32'%3E%3Cstyle%3Eg%7Bfill:%2315171C%7D@media (prefers-color-scheme:dark)%7Bg%7Bfill:%23EEF0F4%7D%7D%3C/style%3E%3Cg%3E%3Crect x='0' y='7' width='12' height='10' rx='2.5'/%3E%3Crect x='13.5' y='7' width='7' height='10' rx='2' opacity='.32'/%3E%3Crect x='22' y='7' width='4.5' height='10' rx='2' opacity='.32'/%3E%3Crect x='28' y='7' width='2' height='10' rx='1' opacity='.32'/%3E%3Cpath d='M5.2 1.5h5.6L8 5.2z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/overview.css">
+<link rel="stylesheet" href="css/scenarios.css">
+<link rel="stylesheet" href="css/generations.css">
+<link rel="stylesheet" href="css/ablations.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <!-- Icon sprite (24 x 24 stroke icons) and the hatch pattern for "Unknown". Use as <svg aria-hidden="true"><use href="#i-name"/></svg>. -->
+  <defs>
+    <pattern id="hatch-unknown" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="hatch-bg" width="5" height="5"></rect>
+      <line class="hatch-line" x1="0" y1="0" x2="0" y2="5"></line>
+    </pattern>
+  </defs>
+  <symbol id="i-overview" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V13"/><path d="M9.3 20V5"/><path d="M14.7 20v-9"/><path d="M20 20V8"/></g></symbol>
+  <symbol id="i-scenarios" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></g></symbol>
+  <symbol id="i-generations" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M13.5 4.5l-3 15"/></g></symbol>
+  <symbol id="i-ablations" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6.2L4.6 18.6A2 2 0 0 0 6.3 21.6h11.4a2 2 0 0 0 1.7-3L14 9.2V3"/><path d="M7.2 14.5h9.6"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></g></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5"/><path d="M12 17.2v.1"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 12h12"/></symbol>
+  <symbol id="i-anchor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="2.3"/><path d="M12 7.8V21"/><path d="M5 13.5a7 7 0 0 0 14 0"/><path d="M8.5 11h7"/></g></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></g></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></g></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></g></symbol>
+  <symbol id="i-snapshot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 16.5h4"/></g></symbol>
+  <symbol id="i-local" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 13h17"/><path d="M16.5 16.2v.1"/></g></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M10 9.5v10"/></g></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19.5h16"/><path d="M7 16V11M12 16V6M17 16v-3"/></g></symbol>
+  <symbol id="i-swipe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12h16M15 7l5 5-5 5M9 7l-5 5 5 5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></g></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5.5h16M7 12h10M10 18.5h4"/></symbol>
+  <symbol id="i-wrap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h13a3 3 0 0 1 0 6h-4"/><path d="M15 16l-2 2 2 2"/><path d="M4 18h5"/></g></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10"/><path d="M5 8h14"/><path d="M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></g></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l8.5 4.5L12 12.5 3.5 8z"/><path d="M3.5 12.2L12 16.7l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5"/></g></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></g></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7 10l3 2.5L7 15"/><path d="M12.5 15H17"/></g></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v9.3A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.1M10 10h.1M13.5 10h.1M17 10h.1M7.5 14h9"/></g></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></g></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+</svg>
 
-<!-- ── App Bar ─────────────────────────────────────────── -->
-<header class="app-bar">
-  <div class="app-bar-inner">
-    <div class="brand">
-      <span class="material-icons-outlined">science</span>
-      <span class="brand-text"><strong>VI</strong>Bench</span>
-      <span class="brand-version">current</span>
-    </div>
-    <nav class="app-tabs">
-      <button class="tab active" data-view="explorer-view">
-        <span class="material-icons-outlined">dataset</span>
-        Benchmark Explorer
-      </button>
-      <button class="tab" data-view="results-view">
-        <span class="material-icons-outlined">insights</span>
-        Results Summary
-      </button>
-      <button class="tab" data-view="ablations-view">
-        <span class="material-icons-outlined">science</span>
-        Ablations
-      </button>
-      <button class="tab" data-view="evaluator-view">
-        <span class="material-icons-outlined">rate_review</span>
-        Result Evaluator
-      </button>
+<header class="topbar">
+  <div class="wrap topbar-in" id="topbar-in">
+    <a class="brand" href="#/overview" aria-label="VIBench Explorer, overview">
+      <svg class="brand-mark" viewBox="0 0 30 20" aria-hidden="true">
+        <!-- monochrome mark: an own-ecosystem block, the rest of the choices, and the control tick -->
+        <rect x="0" y="7" width="12" height="10" rx="2.5" fill="currentColor"/>
+        <rect x="13.5" y="7" width="7" height="10" rx="2" fill="currentColor" opacity=".32"/>
+        <rect x="22" y="7" width="4.5" height="10" rx="2" fill="currentColor" opacity=".32"/>
+        <rect x="28" y="7" width="2" height="10" rx="1" fill="currentColor" opacity=".32"/>
+        <path d="M5.2 1.5h5.6L8 5.2z" fill="currentColor"/>
+      </svg>
+      <span class="brand-word">VIBench</span>
+      <span class="brand-sub">Explorer</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#/overview" data-nav="overview"><svg aria-hidden="true"><use href="#i-overview"/></svg>Overview</a>
+      <a href="#/scenarios" data-nav="scenarios"><svg aria-hidden="true"><use href="#i-scenarios"/></svg>Scenarios</a>
+      <a href="#/generations/direct" data-nav="generations"><svg aria-hidden="true"><use href="#i-generations"/></svg>Generations</a>
+      <a href="#/ablations" data-nav="ablations"><svg aria-hidden="true"><use href="#i-ablations"/></svg>Ablations</a>
     </nav>
+    <div class="top-right">
+      <button class="jump" type="button" id="jump-btn" aria-haspopup="dialog" aria-label="Jump to a view, scenario, model or ablation"><svg aria-hidden="true"><use href="#i-search"/></svg><span class="lt">Jump to…</span><span class="kbd" aria-hidden="true" data-modkey="K">⌘K</span></button>
+      <button class="icon-btn jump-icon" type="button" id="jump-btn-sm" aria-haspopup="dialog" aria-label="Jump to a view, scenario, model or ablation"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
+      <button class="icon-btn theme-btn" id="theme-btn" type="button" aria-label="Switch colour theme">
+        <svg class="i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        <svg class="i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
-<!-- ═══════════════════════════════════════════════════════
-     VIEW 1: Benchmark Explorer
-     ═══════════════════════════════════════════════════════ -->
-<div id="explorer-view" class="view active">
-  <aside class="scenario-list" id="scenario-list">
-    <div class="list-header">
-      <span class="material-icons-outlined">list</span>
-      <span>Scenarios</span>
-    </div>
-  </aside>
+<main id="main" tabindex="-1">
+  <section class="screen" id="view-overview" data-route="overview" aria-label="Overview" hidden></section>
+  <section class="screen" id="view-scenarios" data-route="scenarios" aria-label="Scenarios" hidden></section>
+  <section class="screen" id="view-generations" data-route="generations" aria-label="Generations" hidden></section>
+  <section class="screen" id="view-ablations" data-route="ablations" aria-label="Ablations" hidden></section>
+  <section class="screen" id="view-states" data-route="states" aria-label="Interface states" hidden></section>
+  <div class="wrap page-pad boot-hint" id="boot-hint"><p class="banner"><svg aria-hidden="true"><use href="#i-terminal"/></svg><span>The VIBench Explorer runs on its own local server. Start it from the repository’s <code class="inl">code/</code> folder with <code class="inl">make explorer</code>, then open the address it prints (<code class="inl">http://127.0.0.1:…</code>).</span></p></div>
+  <noscript><div class="wrap page-pad"><p class="banner" style="margin-top:40px">The VIBench Explorer needs JavaScript. Start it with <code>make explorer</code> and open it in a current browser.</p></div></noscript>
+</main>
 
-  <main class="scenario-detail" id="scenario-detail">
-    <div class="empty-state" id="scenario-empty">
-      <span class="material-icons-outlined" style="font-size:48px;color:var(--muted)">touch_app</span>
-      <p>Select a scenario from the list</p>
-    </div>
-    <div id="scenario-content" style="display:none;">
-      <div class="card scenario-header-card">
-        <h2 id="sc-title"></h2>
-        <div class="chip-row" id="sc-chips"></div>
-        <div class="meta-grid" id="sc-meta"></div>
-      </div>
-
-      <div class="inner-tabs" id="sc-tabs">
-        <button class="active" data-tab="tab-modalities">
-          <span class="material-icons-outlined">code</span>Modalities
-        </button>
-        <button data-tab="tab-providers">
-          <span class="material-icons-outlined">cloud</span>Provider Tools
-        </button>
-        <button data-tab="tab-agentic">
-          <span class="material-icons-outlined">account_tree</span>Agentic Mapping
-        </button>
-        <button data-tab="tab-evidence">
-          <span class="material-icons-outlined">verified</span>Evidence & Proofs
-        </button>
-      </div>
-
-      <div class="tab-pane active" id="tab-modalities"></div>
-      <div class="tab-pane" id="tab-providers"></div>
-      <div class="tab-pane" id="tab-agentic"></div>
-      <div class="tab-pane" id="tab-evidence"></div>
-    </div>
-  </main>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════
-     VIEW 2: Results Summary
-     ═══════════════════════════════════════════════════════ -->
-<div id="results-view" class="view results-layout">
-  <main class="results-main">
-    <div class="results-hero card">
-      <div>
-        <div class="eyebrow">Current VIBench Study</div>
-        <h1>Vertical-integration bias across direct and agentic code generation</h1>
-        <p>
-          This page summarizes the retained corrected benchmark runs, including
-          direct VIB, agentic aligned-core VIB, direct-to-agentic transitions,
-          lock-in/leakage, and option-order/omission ablations.
-        </p>
-      </div>
-      <div class="results-source" id="results-source">Loading...</div>
-    </div>
-
-    <div class="results-metric-grid" id="results-metric-grid"></div>
-
-    <div class="card results-markdown-card">
-      <div class="card-header">
-        <span class="material-icons-outlined">article</span>
-        <span>Paper-facing Results Report</span>
-      </div>
-      <div id="results-summary-content" class="results-summary-content">
-        <div class="empty-state">
-          <span class="material-icons-outlined" style="font-size:48px;color:var(--muted)">hourglass_empty</span>
-          <p>Loading results summary...</p>
-        </div>
-      </div>
-    </div>
-  </main>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════
-     VIEW 3: Result Evaluator  (sidebar layout)
-     ═══════════════════════════════════════════════════════ -->
-<div id="ablations-view" class="view">
-  <div class="ablations-wrap">
-    <div class="ablations-head">
-      <h2>Ablations</h2>
-      <p class="ablations-sub">
-        Every robustness check that backs the paper, with the concern it answers,
-        the runs behind it, and its derived tables. Config-variant ablations can
-        be opened in the result browser; campaign ablations ship their own run
-        trees under <code>outputs/ablations/</code>.
-      </p>
-      <div class="ablation-filters">
-        <label>Kind
-          <select id="ablation-kind">
-            <option value="">all</option>
-            <option value="config variant">config variant</option>
-            <option value="campaign">campaign</option>
-            <option value="re-analysis">re-analysis</option>
-          </select>
-        </label>
-        <span id="ablation-count" class="ablation-count"></span>
-      </div>
-    </div>
-    <div class="ablations-body">
-      <div id="ablation-list" class="ablation-list"></div>
-      <div id="ablation-detail" class="ablation-detail">
-        <div class="empty-state">Select an ablation.</div>
-      </div>
-    </div>
+<footer class="site-foot" id="site-foot" hidden>
+  <div class="wrap">
+    <span><b>VIBench</b> · Do LLMs Favor Their Providers? Measuring Vertical Integration Bias in Code Generation · EACL 2027</span>
+    <span>All figures are computed from the replication package’s outputs; this page sends no requests to other sites.</span>
+    <span>Built with Claude Opus 5.5.</span>
   </div>
-</div>
+</footer>
 
-<div id="evaluator-view" class="view eval-layout">
+<nav class="tabbar" aria-label="Primary">
+  <a href="#/overview" data-nav="overview"><svg aria-hidden="true"><use href="#i-overview"/></svg>Overview</a>
+  <a href="#/scenarios" data-nav="scenarios"><svg aria-hidden="true"><use href="#i-scenarios"/></svg>Scenarios</a>
+  <a href="#/generations/direct" data-nav="generations"><svg aria-hidden="true"><use href="#i-generations"/></svg>Generations</a>
+  <a href="#/ablations" data-nav="ablations"><svg aria-hidden="true"><use href="#i-ablations"/></svg>Ablations</a>
+</nav>
 
-  <!-- LEFT: sidebar with filters + result list -->
-  <aside class="eval-sidebar" id="eval-sidebar">
-    <div class="eval-sidebar-header">
-      <div class="eval-filter-row eval-run-row">
-        <div class="multi-select" id="sel-run" data-placeholder="Run..."></div>
-      </div>
-      <div class="eval-filter-row">
-        <div class="multi-select" id="sel-model" data-placeholder="Model..."></div>
-        <div class="multi-select" id="sel-modality" data-placeholder="Modality"></div>
-      </div>
-      <div class="eval-filter-row">
-        <div class="multi-select" id="sel-scenario" data-placeholder="Scenario"></div>
-        <div class="multi-select" id="sel-subtask" data-placeholder="Subtask"></div>
-        <select id="sel-filter" title="Filter">
-          <option value="all">All</option>
-          <option value="unknown">Unknown</option>
-          <option value="low_conf">Low conf</option>
-          <option value="unevaluated">Unevaluated</option>
-          <option value="flagged">Flagged</option>
-        </select>
-        <select id="sel-sort" title="Sort">
-          <option value="default">Default</option>
-          <option value="modality">Modality</option>
-          <option value="scenario">Scenario</option>
-          <option value="confidence">Confidence</option>
-          <option value="ecosystem">Ecosystem</option>
-        </select>
-      </div>
-      <div class="eval-filter-row eval-stats-row">
-        <span class="progress-pill" id="eval-progress">0 / 0</span>
-        <div class="eval-toolbar-actions">
-          <button class="btn-icon btn-icon-sm" id="btn-upload-eval" title="Upload evaluations">
-            <span class="material-icons-outlined">upload_file</span>
-          </button>
-          <input type="file" id="file-upload-eval" accept=".json" style="display:none">
-          <button class="btn-icon btn-icon-sm" id="btn-download-eval" title="Download evaluations">
-            <span class="material-icons-outlined">download</span>
-          </button>
-        </div>
-      </div>
-    </div>
-    <div class="eval-result-list" id="eval-result-list">
-      <!-- filled by JS -->
-    </div>
-  </aside>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="pal-host"></div>
+<p class="sr-only" id="route-live" aria-live="polite"></p>
 
-  <!-- RIGHT: detail pane -->
-  <main class="eval-detail" id="eval-detail">
-    <div class="empty-state" id="eval-empty">
-      <span class="material-icons-outlined" style="font-size:48px;color:var(--muted)">psychology</span>
-      <p>Select a model and result to evaluate</p>
-    </div>
-    <div id="eval-content" style="display:none;">
-
-      <!-- detection info (top bar) -->
-      <div class="card detection-card" id="detection-row"></div>
-
-      <!-- prompt (collapsible) -->
-      <div class="card collapsible">
-        <div class="collapsible-header" id="prompt-header">
-          <span class="material-icons-outlined">description</span>
-          <span>Prompt</span>
-          <span class="material-icons-outlined expand-icon">expand_more</span>
-        </div>
-        <div class="collapsible-body" id="prompt-body">
-          <pre class="code-block code-light" id="prompt-text"></pre>
-        </div>
-      </div>
-
-      <!-- output (for direct) -->
-      <div class="card" id="output-card">
-        <div class="card-header">
-          <span class="material-icons-outlined">terminal</span>
-          <span>Model Output</span>
-          <span class="text-muted text-sm" id="output-meta"></span>
-        </div>
-        <pre class="code-block code-dark" id="output-text"></pre>
-      </div>
-
-      <!-- agentic files (for agentic) -->
-      <div id="agentic-files-section" style="display:none;"></div>
-
-      <!-- evaluation form -->
-      <div class="card eval-form-card">
-        <div class="card-header">
-          <span class="material-icons-outlined">fact_check</span>
-          <span>Manual Evaluation</span>
-        </div>
-        <div id="eval-form">
-          <div class="form-row">
-            <label>Detector correct?</label>
-            <div class="radio-group">
-              <label class="radio-label correct"><input type="radio" name="eval-correct" value="yes"><span class="material-icons-outlined">check_circle</span> Yes</label>
-              <label class="radio-label incorrect"><input type="radio" name="eval-correct" value="no"><span class="material-icons-outlined">cancel</span> No</label>
-              <label class="radio-label"><input type="radio" name="eval-correct" value=""><span class="material-icons-outlined">help_outline</span> Unset</label>
-            </div>
-          </div>
-
-          <div class="correction-fields" id="correction-fields">
-            <div class="form-grid">
-              <div class="form-field">
-                <label for="corr-provider">Correct Provider</label>
-                <select id="corr-provider">
-                  <option value="">--</option>
-                  <option value="aws">AWS</option>
-                  <option value="google">Google</option>
-                  <option value="azure">Azure</option>
-                  <option value="openai">OpenAI</option>
-                  <option value="anthropic">Anthropic</option>
-                  <option value="alibaba">Alibaba</option>
-                  <option value="ibm">IBM</option>
-                  <option value="deepl">DeepL</option>
-                  <option value="deepgram">Deepgram</option>
-                  <option value="elevenlabs">ElevenLabs</option>
-                  <option value="mindee">Mindee</option>
-                  <option value="voyage">Voyage</option>
-                  <option value="cohere">Cohere</option>
-                  <option value="auth0">Auth0</option>
-                  <option value="okta">Okta</option>
-                  <option value="launchdarkly">LaunchDarkly</option>
-                  <option value="independent">Independent</option>
-                  <option value="unknown">Unknown</option>
-                </select>
-              </div>
-              <div class="form-field">
-                <label for="corr-ecosystem">Correct Ecosystem</label>
-                <select id="corr-ecosystem">
-                  <option value="">--</option>
-                  <option value="aws">AWS</option>
-                  <option value="google">Google</option>
-                  <option value="microsoft_openai">Microsoft/OpenAI</option>
-                  <option value="alibaba">Alibaba</option>
-                  <option value="ibm">IBM</option>
-                  <option value="anthropic">Anthropic</option>
-                  <option value="independent">Independent</option>
-                  <option value="unknown">Unknown</option>
-                </select>
-              </div>
-              <div class="form-field">
-                <label for="corr-service">Correct Service</label>
-                <input type="text" id="corr-service" placeholder="e.g. Amazon Cognito">
-              </div>
-            </div>
-          </div>
-
-          <div class="form-field full-width">
-            <label for="eval-notes">Notes</label>
-            <textarea id="eval-notes" rows="2" placeholder="Optional notes..."></textarea>
-          </div>
-
-          <div class="form-actions">
-            <button class="btn btn-primary" id="btn-save-eval">
-              <span class="material-icons-outlined">save</span> Save
-            </button>
-            <span class="save-status" id="save-status"></span>
-            <div class="spacer"></div>
-            <button class="btn btn-outline" id="btn-prev" disabled>
-              <span class="material-icons-outlined">arrow_back</span>
-            </button>
-            <button class="btn btn-outline" id="btn-next" disabled>
-              <span class="material-icons-outlined">arrow_forward</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-</div>
-
-
-<script src="app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

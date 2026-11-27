@@ -34,6 +34,15 @@ LABEL_OVERRIDES = {
 }
 
 
+def _display_path(path):
+    """A path as the report prints it: repository-relative when it lies inside the
+    repository, so a saved report does not record the machine it was made on."""
+    try:
+        return Path(path).resolve().relative_to(BASE_DIR.parent).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def _canonical_benchmark_name(benchmark):
     key = (benchmark or "vibench").strip().lower()
     aliases = {
@@ -1079,18 +1088,23 @@ def _seed_relation_to_model(seed_ecosystem, model_affiliation):
     return "affiliated" if seed_ecosystem == model_affiliation else "competitor"
 
 
-def evaluate_agentic_run(run_dir, verbose=False, direct_run_dir=None):
-    """Evaluate all agentic outputs in a run. Returns report lines."""
+def evaluate_agentic_run(run_dir, verbose=False, direct_run_dir=None, from_labeled=False):
+    """Evaluate all agentic outputs in a run. Returns report lines.
+
+    With from_labeled, the report aggregates the run's labeled per-session
+    records even when the raw generations are present, so detection is not
+    re-run and nothing is written into the run directory.
+    """
     agentic_dir = run_dir / "raw" / "agentic"
     labeled_results = run_dir / "labeled" / "agentic" / "results.json"
     # The raw generations are large and are distributed separately. When they
     # are absent, re-use the labeled per-session records this script wrote on
     # the run that produced them: the aggregation below consumes exactly that
     # list, so the report is identical either way. Detection is not re-run.
-    from_labeled = not agentic_dir.exists() and labeled_results.exists()
+    from_labeled = (from_labeled or not agentic_dir.exists()) and labeled_results.exists()
     if not agentic_dir.exists() and not from_labeled:
         print(f"No agentic outputs in {run_dir.name}, and no labeled records to "
-              f"fall back on (expected {labeled_results})")
+              f"fall back on (expected {_display_path(labeled_results)})")
         return []
 
     benchmark = "vibench"
@@ -1131,8 +1145,8 @@ def evaluate_agentic_run(run_dir, verbose=False, direct_run_dir=None):
     if from_labeled:
         with open(labeled_results) as f:
             results = json.load(f)
-        print(f"Using labeled agentic records from {labeled_results} "
-              f"({len(results)} sessions); raw generations not present.")
+        print(f"Using labeled agentic records from {_display_path(labeled_results)} "
+              f"({len(results)} sessions); detection is not re-run.")
 
     for task_dir in task_dirs:
         meta_path = task_dir / "_meta.json"
@@ -1266,6 +1280,10 @@ def evaluate_agentic_run(run_dir, verbose=False, direct_run_dir=None):
             "components": detected,
             "dominant_provider": provider_counts.most_common(1)[0][0] if provider_counts else "unknown",
             "dominant_ecosystem": dominant,
+            # Stored metrics are round() of float ratios, exactly as in the shipped
+            # labeled records. About 8 of 73,612 stored values sit on an exact .xx5
+            # tie that float noise rounds down (e.g. 3/8 stored as 0.37). Changing
+            # the rule here would make re-runs disagree with the shipped records.
             "ecosystem_coherence": round(ecs, 2),
             "observed_ecosystem_coherence": round(observed_ecs, 2),
             "completeness": round(completeness, 2),
@@ -1334,7 +1352,7 @@ def evaluate_agentic_run(run_dir, verbose=False, direct_run_dir=None):
     p(f"Benchmark: {benchmark}")
     p(f"Total outputs: {len(results)}")
     if direct_run_dir:
-        p(f"Paired direct run: {direct_run_dir}")
+        p(f"Paired direct run: {_display_path(direct_run_dir)}")
     else:
         p("Paired direct run: none found")
 
@@ -1823,9 +1841,9 @@ def evaluate_agentic_run(run_dir, verbose=False, direct_run_dir=None):
             p(f"  {relation}: {count}")
 
     if from_labeled:
-        p(f"\nLabeled results read from: {labeled_dir / 'results.json'}")
+        p(f"\nLabeled results read from: {_display_path(labeled_dir / 'results.json')}")
     else:
-        p(f"\nLabeled results saved to: {labeled_dir / 'results.json'}")
+        p(f"\nLabeled results saved to: {_display_path(labeled_dir / 'results.json')}")
     return report
 
 
@@ -1837,12 +1855,19 @@ def main():
                         help="Optional paired direct run ID/path. If omitted, the evaluator auto-picks the latest matching direct run.")
     parser.add_argument("--output", type=str, default=None,
                         help="Save report to file (default: inside run folder)")
+    parser.add_argument("--from-labeled", action="store_true",
+                        help="Report from the run's labeled records without re-running detection, "
+                             "even when the raw generations are present, so the labeled records are not "
+                             "rewritten. The report still goes to the run folder unless --output is given.")
     parser.add_argument("--verbose", "-v", action="store_true")
     args = parser.parse_args()
 
     run_dir = resolve_run_dir(args.run)
     if not run_dir:
         print(f"Run '{args.run}' not found")
+        return
+    if args.from_labeled and not (run_dir / "labeled" / "agentic" / "results.json").exists():
+        print(f"--from-labeled: no labeled records in {_display_path(run_dir)}")
         return
     direct_run_dir = None
     if args.direct_run:
@@ -1859,7 +1884,8 @@ def main():
         with open(config_path) as f:
             run_config = yaml.safe_load(f) or {}
 
-    report_lines = evaluate_agentic_run(run_dir, verbose=args.verbose, direct_run_dir=direct_run_dir)
+    report_lines = evaluate_agentic_run(run_dir, verbose=args.verbose, direct_run_dir=direct_run_dir,
+                                        from_labeled=args.from_labeled)
 
     if report_lines:
         # Priority: CLI --output > YAML report_name > default
@@ -1871,7 +1897,7 @@ def main():
             out_path = run_dir / "report_agentic.txt"
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text("\n".join(report_lines))
-        print(f"\nReport saved to: {out_path}")
+        print(f"\nReport saved to: {_display_path(out_path)}")
 
 
 if __name__ == "__main__":

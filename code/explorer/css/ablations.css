@@ -1,0 +1,303 @@
+/* =====================================================================
+   css/ablations.css: the Ablations view (#/ablations, #/ablations/<key>) and, at the end, the
+   interface-states reference page (#/states, js/views/states.js), which has no stylesheet of its own.
+   Shared parts (cards, chips, filter chips, .sub-h, rendered Markdown, data tables, figure cards,
+   legends, SVG chart classes, empty/loading/error states) live in style.css.
+   Class prefix: .ab-* (ablations), .st-* scoped to #view-states (states page).
+   ===================================================================== */
+
+/* ---------- layout: sticky list | detail ---------- */
+.ab-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.ab-layout.ab-solo { grid-template-columns: minmax(0, 1fr); }
+.ab-layout.ab-solo .ab-detail .errbox { max-width: 760px; }
+/* The list keeps its own scroll inside the viewport (like the scenario rail), so every card stays reachable. */
+.ab-list { display: grid; gap: 8px; align-content: start; position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin: -3px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.ab-item { text-align: left; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); display: grid; gap: 5px; min-width: 0; text-decoration: none; color: inherit; transition: border-color var(--t-med) var(--ease), box-shadow var(--t-med) var(--ease); }
+.ab-item:hover { border-color: var(--line-2); }
+.ab-item[aria-current] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.ab-item .ab-ik { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-width: 0; }
+.ab-item .tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.ab-item b { font-size: var(--fs-14); font-weight: 600; line-height: 1.35; }
+.ab-item .ab-ip { font-size: var(--fs-12); line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ab-list.fade-b { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
+.ab-list.fade-t { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 40px), transparent); }
+.ab-list.fade-t.fade-b { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 56px), transparent); }
+.ab-item.ab-skel { pointer-events: none; padding: 14px; }
+/* Beside the detail card the list keeps six placeholders (it scrolls on its own); stacked above it, all ten show. */
+.ab-list > .ab-skel:nth-child(n+7) { display: none; }
+.ab-list > .empty { padding: var(--s6) var(--s4); }
+
+/* kind filter: before the list arrives the chips are there, disabled, with room kept for their counts */
+.ab-filter .fchip .c:empty { display: inline-block; min-width: 1.2em; }
+
+/* kind marker: filled square = config variant, ring square = campaign, disc = re-analysis */
+.ab-kind { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+.ab-kind i { width: 8px; height: 8px; border-radius: 2px; background: var(--ink-2); flex: none; }
+.ab-kind.k-config i { background: var(--ink); }
+.ab-kind.k-campaign i { background: transparent; box-shadow: inset 0 0 0 2px var(--ink-2); }
+.ab-kind.k-re i { border-radius: 50%; }
+
+/* ---------- detail card ---------- */
+.ab-detail { padding: var(--s8); min-width: 0; display: grid; gap: var(--s5); align-content: start; container: abd / inline-size; }
+.ab-detail > * { min-width: 0; }
+.ab-dh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ab-dh .ab-kind { margin-right: 2px; }
+.ab-detail h2.ab-h2 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.ab-detail h2.ab-h2:focus { outline: none; }
+.ab-callout { padding: 12px 16px; border-radius: var(--r-md); background: var(--surface-2); border-left: 3px solid var(--ink); font-size: var(--fs-14); line-height: 1.55; color: var(--ink-2); }
+.ab-callout b { color: var(--ink); font-weight: 600; }
+.ab-callout code { font-size: .88em; background: var(--surface); border: 1px solid var(--line); padding: 0 5px; border-radius: 5px; }
+.chip.ab-cov svg { width: 13px; height: 13px; color: var(--ink); }
+
+/* sections: Headline, Runs, Derived files */
+.ab-sec { display: grid; gap: 8px; min-width: 0; }
+.ab-sec > .sub-h h3 { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; margin: 0; }
+.ab-sec > .sub-h span code { font-size: 1em; }
+.ab-sec > .empty { border: 1px dashed var(--line-2); border-radius: var(--r-md); }
+
+/* headline Markdown (Markdown ## headings are demoted to h4 to keep the outline) */
+.ab-md h4.ab-mdh { font-size: 15px; font-weight: 600; color: var(--ink); margin: var(--s5) 0 var(--s2); }
+.ab-md h4.ab-mdh:first-child { margin-top: 0; }
+.ab-md h4.ab-mdh code { font-size: .86em; }
+.ab-swipe { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: var(--fs-12); color: var(--muted); }
+.ab-swipe svg { width: 14px; height: 14px; flex: none; }
+/* A table that scrolls sideways keeps its first column in view (runs tables stack instead when narrow). */
+.ab-detail .tbl-wrap.scrolls table.data:not(.ab-runs) th:first-child,
+.ab-detail .tbl-wrap.scrolls table.data:not(.ab-runs) td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: inset -1px 0 0 var(--line); }
+.ab-detail .tbl-wrap.scrolls table.data:not(.ab-runs) th:first-child { z-index: 2; background: var(--surface-2); }
+.ab-detail .tbl-wrap.scrolls table.data:not(.ab-runs) tr.strong td:first-child { background: var(--surface-2); }
+
+/* ---------- headline figures (option order, agent runtime, prompt format) ---------- */
+.fig.ab-fig { box-shadow: none; }
+.ab-figmiss { min-width: 0; }
+.ab-svg { overflow: visible; }
+.ab-svg .k-pool { fill: var(--ink); }
+.ab-svg .s-pool { stroke: var(--ink); }
+.ab-svg .on-pool { fill: var(--on-inverse); }
+.ab-svg .ab-letter { font-size: 11px; font-weight: 700; pointer-events: none; }
+.ab-svg .ab-x { fill: var(--ink-2); font-size: 15px; font-weight: 600; }
+.ab-svg .ab-panel { fill: var(--surface-2); }
+.ab-svg .ab-pgrid { stroke: var(--line); }
+.ab-svg .ab-tdot { font-size: 11px; }
+/* prompt-format small multiples: small points with a thin ring, so short intervals still show beside them */
+.ab-svg .ab-pt.pt-ring { stroke-width: 1.25; }
+.ab-svg .ab-pt.hollow { stroke-width: 1.5; }
+.ab-svg .ab-tsub { font-weight: 500; }
+.legend .ab-xkey { display: inline-block; width: 10px; font-style: normal; font-weight: 700; font-size: 14px; line-height: 10px; text-align: center; color: var(--ink-2); }
+/* two-line value cells in figure table twins: estimate over its CI, grey when the CI includes 0 */
+.ab-tv { display: inline-grid; justify-items: end; line-height: 1.3; }
+.ab-tv b { font-weight: 600; color: var(--ink); }
+.ab-tv small { font-size: 11px; color: var(--muted); }
+.ab-tv.ns b { color: var(--muted); font-weight: 500; }
+
+/* ---------- runs tables ---------- */
+/* table.data cells do not wrap by default; run paths and chip lists must (WebKit breaks at <wbr> only then). */
+table.data.ab-runs th { white-space: normal; vertical-align: bottom; }
+table.data.ab-runs td { white-space: normal; vertical-align: top; }
+table.data.ab-runs td.n { white-space: nowrap; }
+table.data.ab-runs th.n { width: 1%; }
+table.data.ab-runs td.ab-c-run { min-width: 190px; }
+table.data.ab-runs td.ab-c-act { width: 1%; white-space: nowrap; text-align: right; vertical-align: top; }
+.ab-run { font-family: var(--font-mono); font-size: 12px; line-height: 1.5; }
+.ab-run .ab-dir { color: var(--muted); }
+.ab-run .ab-leaf { color: var(--ink); font-weight: 600; }
+.ab-role { display: block; margin-top: 3px; font-size: var(--fs-12); color: var(--muted); }
+.ab-role b { color: var(--ink-2); font-weight: 600; }
+.ab-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.ab-chips .mono-chip { white-space: nowrap; }
+.ab-chips .mono-chip.ab-cond { background: var(--surface); border-color: var(--line-2); }
+.ab-grid { display: grid; gap: 5px; justify-items: start; }
+.ab-gs { font-size: var(--fs-12); color: var(--muted); }
+.ab-noopen { font-size: var(--fs-12); color: var(--muted); }
+/* the models every run shares, listed once above the runs table */
+.ab-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); }
+.ab-shared .ab-shl { font-size: var(--fs-12); font-weight: 600; color: var(--muted); }
+/* A narrow detail card stacks each run into a labelled block instead of scrolling a wide table:
+   the run and its Open link on the first line, then one "label  value" line per column. */
+@container abd (max-width: 700px) {
+  table.data.ab-runs thead { display: none; }
+  table.data.ab-runs, table.data.ab-runs tbody { display: block; width: auto; }
+  table.data.ab-runs tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  table.data.ab-runs tr:last-child { border-bottom: 0; }
+  table.data.ab-runs td { grid-column: 1 / -1; display: grid; grid-template-columns: 8.2em minmax(0, 1fr); gap: 2px 10px; align-items: baseline; min-width: 0; width: auto; padding: 0; border: 0; text-align: left; white-space: normal; font-size: var(--fs-13); }
+  table.data.ab-runs td::before { content: attr(data-label); font-size: var(--fs-12); font-weight: 600; color: var(--muted); }
+  /* count cells keep their value on one line, but a long label must still wrap inside its column */
+  table.data.ab-runs td.n::before { white-space: normal; }
+  table.data.ab-runs td.ab-c-run { grid-column: 1; grid-row: 1; display: block; min-width: 0; }
+  table.data.ab-runs td.ab-c-act { grid-column: 2; grid-row: 1; display: block; width: auto; align-self: start; }
+  table.data.ab-runs td.ab-c-run::before, table.data.ab-runs td.ab-c-act::before { content: none; }
+  table.data.ab-runs td.ab-c-wide { display: block; }
+  table.data.ab-runs td.ab-c-wide::before { display: block; margin-bottom: 5px; }
+  .ab-shared { display: grid; }
+}
+@container abd (min-width: 480px) and (max-width: 700px) {
+  table.data.ab-runs td { grid-template-columns: 12.5em minmax(0, 1fr); }
+}
+
+/* campaign coverage */
+.ab-covbox { display: grid; gap: 9px; padding: 11px 14px 13px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); font-size: var(--fs-13); color: var(--ink-2); }
+.ab-covbox p { display: flex; gap: 9px; align-items: flex-start; }
+.ab-covbox p > svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--ink); }
+.ab-covbox b { color: var(--ink); font-weight: 600; }
+.ab-covbox .meter { height: 4px; border-radius: 2px; }
+.ab-covbox .meter i { background: var(--ink-2); border-radius: 2px; }
+
+/* ---------- derived files and the inline viewer ---------- */
+.ab-files { display: grid; gap: 6px; min-width: 0; }
+.ab-file { min-width: 0; }
+.ab-file .ab-frow { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); font-size: var(--fs-13); min-width: 0; transition: background var(--t-fast); }
+.ab-file .ab-frow > svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
+.ab-file .ab-fname { min-width: 0; overflow-wrap: anywhere; }
+.ab-file .ab-frow small { margin-left: auto; color: var(--muted); font-size: var(--fs-12); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ab-file.open .ab-frow { background: var(--surface-2); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.ab-viewer { display: grid; gap: 10px; min-width: 0; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-sm) var(--r-sm); }
+.ab-vh { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; min-width: 0; }
+.ab-vh .ab-vmeta { display: inline-flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; min-width: 0; font-size: var(--fs-12); color: var(--muted); }
+.ab-vh .ab-vmeta b { font-size: 12.5px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.ab-vh .ab-vacts { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ab-vh .seg button { height: 24px; padding: 0 10px; font-size: var(--fs-12); }
+.ab-vb { min-width: 0; }
+.ab-code pre.code { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.ab-csv .tbl-wrap { max-height: 460px; overflow: auto; }
+.ab-csv table.data td, .ab-csv table.data th { font-size: var(--fs-12); padding: 6px 10px; }
+.ab-csv table.data td { font-family: var(--font-mono); font-size: 11.5px; }
+.ab-more { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: var(--fs-12); color: var(--muted); }
+.ab-note { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 8px; font-size: var(--fs-12); color: var(--muted); }
+.ab-note svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+.ab-viewer > .ab-note { margin: 0; }
+.ab-vmd { padding: 2px; }
+/* a file's headings, three levels down inside the "Derived files" section: its title, then its sections */
+.ab-vmd h4 { font-size: 17px; font-weight: 700; margin: 0 0 var(--s3); }
+.ab-vmd h5 { font-size: 15px; font-weight: 600; margin: var(--s5) 0 var(--s2); }
+.ab-vmd h6 { font-size: var(--fs-14); font-weight: 600; margin: var(--s4) 0 var(--s2); }
+.ab-viewer .empty { padding: var(--s4); }
+
+/* ---------- campaign file order (views/file_strips.js): strips of small file rectangles + a by-position figure ---------- */
+/* The figure's five categories are relations to A1 and to the model, not ecosystems, so they use one neutral
+   ramp (validated as ordinal: monotone lightness, the light end above 2:1 on the card) beside the hatch for
+   "no provider signal" and a dashed outline for "not written". */
+:root { --fo-a1: #3F444E; --fo-own: #7E838C; --fo-other: #B0B4BB; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fo-a1: #B4BAC4; --fo-own: #7C828D; --fo-other: #4E5460; } }
+:root[data-theme="dark"] { --fo-a1: #B4BAC4; --fo-own: #7C828D; --fo-other: #4E5460; }
+.ab-sec.ab-fo { gap: 12px; }
+.ab-fo .fo-body { display: grid; gap: 14px; min-width: 0; }
+.ab-fo .fo-body > * { min-width: 0; }
+.ab-fo .fo-src .chip { height: 22px; font-size: 11px; }
+.fo-cap { font-size: var(--fs-13); line-height: 1.55; color: var(--ink-2); max-width: 86ch; }
+.fo-filter .fchip .dot { width: 7px; height: 7px; }
+.fig.fo-figcard { gap: var(--s3); }
+.fo-figsegs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; max-width: 100%; }
+.fo-fig .fo-c-a1 { fill: var(--fo-a1); }
+.fo-fig .fo-c-own { fill: var(--fo-own); }
+.fo-fig .fo-c-other { fill: var(--fo-other); }
+.fo-fig .fo-c-none { fill: url(#hatch-unknown); }
+.fo-fig .fo-c-nw { fill: none; stroke: var(--line-3); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.fo-fig .fo-xl.a1 { fill: var(--ink-2); font-weight: 600; }
+.fo-fig .fo-col .hit:hover, .fo-fig .fo-col .hit:focus-visible { fill: color-mix(in srgb, var(--ink) 7%, transparent); }
+.swatch.fo-k-a1, .tip .key.fo-k-a1 { background: var(--fo-a1); }
+.swatch.fo-k-own, .tip .key.fo-k-own { background: var(--fo-own); }
+.swatch.fo-k-other, .tip .key.fo-k-other { background: var(--fo-other); }
+.swatch.fo-k-none, .tip .key.fo-k-none { background: var(--hatch-unknown); }
+.tip .key.fo-k-nw { background: transparent; box-shadow: inset 0 0 0 1px var(--line-3); }
+/* strip legend and controls */
+.fo-sh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.fo-sh .fo-legend { flex: 1 1 380px; min-width: 0; }
+.fo-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+.fo-ctl .seg button { height: 26px; padding: 0 10px; font-size: var(--fs-12); }
+.legend .fo-key { display: inline-flex; flex-direction: column; gap: 1px; width: 9px; height: 14px; border-radius: 2px; overflow: hidden; flex: none; }
+.legend .fo-key.multi i { flex: 1 1 0; background: var(--c); }
+.legend .fo-key.sup { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.legend .fo-key.a1k { overflow: visible; background: var(--surface-3); box-shadow: 0 4px 0 -1px var(--ink); margin-bottom: 3px; }
+/* groups: model > condition > strips */
+.fo-groups { display: grid; gap: 18px; min-width: 0; }
+.fo-model { display: grid; gap: 8px; min-width: 0; }
+.fo-mh { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-14); font-weight: 600; color: var(--ink); }
+.fo-mh .dot { align-self: center; }
+.fo-mh span { font-size: var(--fs-12); font-weight: 500; color: var(--muted); }
+.fo-grp { display: grid; gap: 6px; min-width: 0; padding: 10px 12px 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.fo-gh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--fs-13); min-width: 0; }
+.fo-gt { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); }
+.fo-tag { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--muted); line-height: 1.5; }
+.fo-tag.own { background: var(--inverse); color: var(--on-inverse); border-color: transparent; }
+.fo-gn { font-size: var(--fs-12); color: var(--muted); min-width: 0; }
+.fo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 10px; min-width: 0; }
+.fo-strip { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 5px 7px; border-radius: 7px; color: inherit; text-decoration: none; transition: background var(--t-fast); }
+.fo-strip:hover { background: var(--surface-2); }
+.fo-strip:focus-visible { outline-offset: 0; }
+.fo-lab { flex: none; width: 40px; font: 500 11px/1.2 var(--font-mono); color: var(--muted); white-space: nowrap; }
+.fo-lab b { color: var(--ink-2); font-weight: 700; }
+.fo-strip.unord .fo-lab { font-style: italic; }
+.fo-boxes { display: flex; align-items: center; gap: 2px; flex: none; }
+.fo-b { position: relative; display: block; flex: none; width: 11px; height: 16px; border-radius: 2.5px; background: var(--c); overflow: hidden; }
+.fo-b.nosig { background: var(--hatch-unknown); }
+.fo-b.nw { background: transparent; border: 1.5px dashed var(--line-3); }
+.fo-b.multi { display: flex; flex-direction: column; gap: 1px; background: transparent; }
+.fo-b.multi > i { display: block; flex: 1 1 0; background: var(--c); }
+.fo-b.sup { margin-right: 4px; background: var(--t); box-shadow: inset 0 0 0 1.5px var(--k); }
+.fo-b.sup.multi > i { background: var(--t); }
+.fo-b.a1 { overflow: visible; box-shadow: 0 4px 0 -1px var(--ink); }
+.fo-b.sup.a1 { box-shadow: inset 0 0 0 1.5px var(--k), 0 4px 0 -1px var(--ink); }
+.fo-b.multi.a1 > i:first-child { border-radius: 2.5px 2.5px 0 0; }
+.fo-b.multi.a1 > i:last-child { border-radius: 0 0 2.5px 2.5px; }
+/* N: a single-shot cell shown at its filename-normalized copy */
+.fo-nn { flex: none; display: inline-block; min-width: 12px; padding: 0 2px; border: 1px solid var(--line-3); border-radius: 3px; font: 700 9px/12px var(--font-sans); color: var(--ink-2); text-align: center; vertical-align: 1px; }
+.fo-strip .fo-nn { margin-left: -2px; }
+.fo-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--fs-12); color: var(--muted); padding-top: 2px; }
+/* the strips' table twin */
+table.data.fo-tbl td { white-space: normal; vertical-align: top; font-size: var(--fs-12); }
+table.data.fo-tbl td:first-child { white-space: nowrap; font-family: var(--font-mono); }
+.fo-seq { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; min-width: 260px; }
+.fo-si { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.fo-si .dot { width: 7px; height: 7px; }
+.fo-arr { color: var(--muted); }
+.fo-notes { display: grid; gap: 4px; font-size: var(--fs-12); color: var(--muted); }
+.fo-notes li { display: flex; gap: 6px; align-items: flex-start; }
+.fo-notes svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+/* a narrow card: one strip per row, larger rectangles */
+@container abd (max-width: 560px) {
+  .fo-grid { grid-template-columns: minmax(0, 1fr); }
+  .fo-b { width: 17px; height: 20px; }
+  .fo-lab { width: 44px; }
+  .fo-grp { padding: 8px 8px 6px; }
+}
+
+/* ---------- breakpoints ---------- */
+@media (max-width: 1080px) {
+  .ab-layout { grid-template-columns: minmax(0, 1fr); }
+  .ab-list { position: static; max-height: none; overflow: visible; padding: 0; margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* placeholders as tall as the cards they stand in for, so the detail card below does not drop when they arrive */
+  .ab-list > .ab-skel:nth-child(n+7) { display: grid; }
+  .ab-item.ab-skel { min-height: 108px; }
+}
+@media (max-width: 760px) {
+  .ab-list { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ab-item { padding: 10px 12px; gap: 3px; }
+  .ab-item.ab-skel { min-height: 100px; }
+  .ab-detail { padding: var(--s4); gap: var(--s4); }
+  .ab-detail h2.ab-h2 { font-size: 22px; }
+  .ab-detail .fig { padding: 14px 12px; }
+  .ab-callout { padding: 10px 12px; font-size: var(--fs-13); }
+  .ab-head .ab-filter { width: 100%; }
+  .ab-viewer { padding: 10px; }
+}
+
+/* =====================================================================
+   Interface-states reference page (#/states). The grid and card frame come from style.css.
+   ===================================================================== */
+#view-states .state-card { gap: 14px; }
+#view-states .st-top { display: flex; justify-content: space-between; align-items: baseline; gap: 2px 12px; flex-wrap: wrap; }
+#view-states .st-h { font-size: var(--fs-11); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#view-states .st-where { font-size: var(--fs-12); color: var(--muted); }
+#view-states .st-note { font-size: var(--fs-12); line-height: 1.5; color: var(--muted); }
+#view-states .st-note code { font-size: 11.5px; }
+#view-states .empty { padding: var(--s4); }
+#view-states .st-bar { display: flex; gap: 2px; height: 28px; border-radius: 6px; overflow: hidden; }
+#view-states .st-bar i { display: flex; align-items: center; min-width: 0; height: 100%; padding-left: 8px; overflow: hidden; white-space: nowrap; border-radius: 4px; background: var(--c); color: var(--on); font-style: normal; font-size: var(--fs-12); font-weight: 600; }
+#view-states .st-bar i.bg-unknown { background: var(--hatch-unknown); }
+#view-states .st-toast { justify-self: start; display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 10px 14px; border-radius: var(--r-md); background: var(--inverse); color: var(--on-inverse); font-size: var(--fs-13); font-weight: 500; box-shadow: var(--shadow-pop); }
+#view-states .st-toast svg { width: 16px; height: 16px; flex: none; }
+#view-states .st-led { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); flex: none; }
+#view-states .st-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+#view-states .st-codeskel { padding: 14px 16px 16px; }
+#view-states .code-card .code-h .muted { font-family: var(--font-sans); font-weight: 500; font-size: var(--fs-12); }
+#view-states .code-card pre.code { max-height: 180px; }

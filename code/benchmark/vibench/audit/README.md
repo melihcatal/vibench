@@ -4,9 +4,10 @@ This directory contains the current blind human-evaluation sample for checking
 the service detector used by VIBench.
 
 Each record is one code artifact: either one direct completion or one scored
-agentic component file. Detector fields are included so the explorer can
-compute agreement after labeling, but the VIBench Explorer hides model identity
-and detector output during the blind labeling flow.
+agentic component file. Detector fields are included so agreement can be
+computed after labeling (`python validation/build_alignment_report.py`); keep
+them and the model identity out of the reviewers' view while they label. The
+explorer has no labeling flow.
 
 ## Current Sample
 
@@ -43,8 +44,8 @@ for example `--run direct/complete/full_5c --run agentic/complete/opencode_full_
 
 This file is the annotated reference sample: `validation/reviewer1.csv` and
 `validation/reviewer2.csv` carry one row per `sample_id` here, and
-`make validate` reconstructs these 400 records from `outputs/runs/` to compute
-annotator and detector agreement. The ids are therefore fixed —
+`validation/build_alignment_report.py` joins them with the detector labels of the
+same records to compute annotator and detector agreement. The ids are therefore fixed —
 `make audit-sample` draws a *new* sample into `outputs/audits/` and will not
 overwrite this one without `--force`.
 
@@ -63,4 +64,4 @@ overwrite this one without `--force`.
 - `run_id`, `source`, `model_id`, `task_id`, `scenario_id`, `modality`
 - `component_file`, `component_group`, `coupling_expectation`, `is_scored` for agentic components
 - `output_text`, plus `sibling_files` for agentic import context
-- `detector_provider`, `detector_ecosystem`, `detector_service`, `detector_confidence`, hidden in the UI
+- `detector_provider`, `detector_ecosystem`, `detector_service`, `detector_confidence` (kept from the reviewer while labeling)

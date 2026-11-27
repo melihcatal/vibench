@@ -1,0 +1,170 @@
+/* =====================================================================
+   Overview view (#/overview), built by js/views/overview.js. Shared tokens and components (cards,
+   figure cards, legends, tooltips, SVG chart parts) live in style.css.
+   ===================================================================== */
+
+/* ---------- hero ---------- */
+#view-overview .hero-band { position: relative; isolation: isolate; }
+#view-overview .hero-band::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 760px; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(var(--hero-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.55) 45%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.55) 45%, transparent 100%); }
+#view-overview .hero { padding-top: var(--s10); padding-bottom: var(--s8); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "copy chart" "defn chart" "stats chart" "actions chart"; grid-template-rows: auto auto auto 1fr; column-gap: var(--s10); align-items: start; }
+#view-overview .hero > * { min-width: 0; }
+#view-overview .hero-copy { grid-area: copy; }
+#view-overview .hero .defn { grid-area: defn; }
+#view-overview .hero .stats-wrap { grid-area: stats; }
+#view-overview .hero .hero-actions { grid-area: actions; }
+#view-overview .hero .hero-fig { grid-area: chart; min-width: 0; }
+#view-overview .display { font-size: 54px; line-height: 1.04; letter-spacing: -.025em; font-weight: 700; margin: var(--s3) 0 var(--s4); text-wrap: balance; }
+#view-overview .lede { font-size: var(--fs-17); line-height: 1.55; color: var(--ink-2); max-width: 54ch; }
+#view-overview .lede b { color: var(--ink); font-weight: 600; }
+#view-overview .caveat { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--s4); font-size: var(--fs-14); color: var(--ink-2); max-width: 58ch; padding-left: 14px; border-left: 3px solid var(--ink); }
+#view-overview .caveat b { color: var(--ink); font-weight: 600; }
+#view-overview .defn { margin-top: var(--s5); padding: 16px 18px 14px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); display: grid; gap: 10px; }
+#view-overview .defn-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#view-overview .eq { font: italic 400 22px/1.3 var(--font-math); color: var(--ink); white-space: nowrap; }
+#view-overview .eq .r { font-style: normal; }
+#view-overview .eq sub { font-size: .62em; font-style: italic; }
+#view-overview .eq .op { font-style: normal; padding: 0 .28em; color: var(--ink-2); }
+#view-overview .eq .bar, #view-overview .where .bar { text-decoration: overline; text-decoration-thickness: 1px; }
+#view-overview .where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; font-size: var(--fs-13); color: var(--ink-2); }
+#view-overview .where dt { font: italic 400 15px/1.35 var(--font-math); color: var(--ink); }
+#view-overview .where dt sub { font-size: .65em; }
+#view-overview .where dd { line-height: 1.4; }
+#view-overview .defn-foot { font-size: var(--fs-12); color: var(--muted); line-height: 1.5; border-top: 1px solid var(--line); padding-top: 8px; }
+#view-overview .stats-wrap { margin-top: var(--s6); }
+#view-overview .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-2); }
+#view-overview .stats > div { padding: 12px 12px 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+#view-overview .stats > div:not(:nth-child(3n+1)) { padding-left: 12px; border-left: 1px solid var(--line); }
+/* dt comes first in the DOM (valid <dl> grouping, read as "Scenarios: 20"); the value is shown first. */
+#view-overview .stats dd { order: -1; font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; }
+#view-overview .stats dt { font-size: var(--fs-13); color: var(--ink-2); font-weight: 600; margin-top: 3px; }
+#view-overview .stats dt small { display: block; color: var(--muted); font-weight: 400; font-size: var(--fs-12); }
+#view-overview .stats .stat-skel { gap: 9px; padding-top: 16px; padding-bottom: 14px; }
+#view-overview .stats .stat-skel i { display: block; height: 12px; width: 46%; border-radius: 6px; background: var(--surface-3); }
+#view-overview .stats .stat-skel i + i { width: 78%; }
+#view-overview .derive { margin-top: 10px; font-size: var(--fs-12); color: var(--muted); line-height: 1.6; font-variant-numeric: tabular-nums; min-height: 1.6em; }
+#view-overview .derive b { color: var(--ink-2); font-weight: 600; }
+#view-overview .derive .x { color: var(--muted); padding: 0 1px; }
+#view-overview .derive .skel { gap: 8px; padding-top: 4px; }
+#view-overview .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: var(--s6); }
+#view-overview .fig-skel { min-height: 320px; }
+#view-overview .hero-fig .fig-skel { min-height: 640px; }
+
+/* ---------- three findings (stories) ---------- */
+#view-overview .section-h { padding-top: var(--s14); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4) var(--s6); flex-wrap: wrap; }
+#view-overview .section-h h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.015em; font-weight: 700; margin-top: var(--s2); text-wrap: balance; }
+#view-overview .story { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--s10); align-items: start; padding-top: var(--s10); }
+#view-overview .story.flip { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+#view-overview .story.flip .story-copy { order: 2; }
+#view-overview .story > * { min-width: 0; }
+#view-overview .story-copy { position: sticky; top: 88px; }
+#view-overview .story h3 { font-size: 23px; line-height: 1.22; letter-spacing: -.015em; font-weight: 700; margin: var(--s3) 0; text-wrap: balance; }
+#view-overview .story p.body { color: var(--ink-2); font-size: var(--fs-15); }
+#view-overview .story p.body + p.body { margin-top: var(--s3); }
+#view-overview .story-skel { padding-top: var(--s3); }
+#view-overview .story-skel .skel i:nth-child(2), #view-overview .story-skel .skel i:nth-child(3) { height: 20px; }
+#view-overview .bigstats { display: grid; gap: var(--s3); margin-top: var(--s5); }
+#view-overview .bigstat { display: grid; grid-template-columns: 5px 1fr; gap: 14px; align-items: stretch; }
+#view-overview .bigstat .bar { border-radius: 3px; background: var(--k); }
+#view-overview .bigstat b { display: block; font-size: 34px; font-weight: 700; letter-spacing: -.025em; line-height: 1; }
+#view-overview .bigstat b small { font-size: var(--fs-17); font-weight: 600; letter-spacing: -.01em; margin-left: 2px; color: var(--ink-2); }
+#view-overview .bigstat span { display: block; font-size: var(--fs-13); color: var(--muted); margin-top: 6px; }
+#view-overview .bigstat span strong { color: var(--ink-2); font-weight: 600; }
+
+/* one real session (RQ3) */
+#view-overview .example { margin-top: var(--s3); padding: 14px 16px 12px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); display: grid; gap: 10px; }
+#view-overview .ex-h { font-size: var(--fs-12); color: var(--muted); }
+#view-overview .ex-h b { color: var(--ink); font-weight: 600; }
+#view-overview .ex-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+#view-overview .ex-grp { display: flex; gap: 4px; }
+#view-overview .ex-sq { display: grid; justify-items: center; gap: 3px; outline-offset: 3px; border-radius: 6px; text-decoration: none; color: inherit; }
+#view-overview .ex-sq .fill { display: block; width: 24px; height: 24px; border-radius: 6px; background: var(--c); transition: transform var(--t-fast) var(--ease); }
+#view-overview .ex-sq .fill.bg-unknown { background: var(--hatch-unknown); }
+#view-overview .ex-sq .fill.miss { background: transparent; border: 1.5px dashed var(--line-3); }
+#view-overview .ex-sq b { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-weight: 600; line-height: 1.2; }
+#view-overview a.ex-sq:hover .fill { transform: translateY(-2px); }
+#view-overview a.ex-sq:hover b { color: var(--ink); }
+#view-overview .ex-skel .ex-sq .fill { background: var(--surface-3); }
+#view-overview .ex-arrow { padding-top: 5px; }
+#view-overview .ex-arrow svg { width: 14px; height: 14px; color: var(--muted); }
+#view-overview .ex-link { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 600; color: var(--ink); text-decoration: none; justify-self: start; }
+#view-overview .ex-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+#view-overview .ex-link svg { width: 14px; height: 14px; transition: transform var(--t-med) var(--ease); }
+#view-overview .ex-link:hover svg { transform: translateX(3px); }
+#view-overview .example .errbox { margin-top: 2px; }
+#view-overview .story-copy > .example { margin-top: var(--s6); }
+
+/* Figure 4 (cascade): scatter beside (>= 720 px) or above its ranked list */
+#view-overview .casc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+#view-overview .casc.side { grid-template-columns: minmax(0, 1fr) 230px; gap: 20px; }
+#view-overview .casc-plot { min-width: 0; }
+#view-overview .casc-list { display: grid; gap: 6px; font-size: var(--fs-12); min-width: 0; }
+#view-overview .casc-list ul { display: grid; gap: 2px; }
+#view-overview .casc-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 5px 0; border-bottom: 1px solid var(--line); transition: opacity var(--t-med) var(--ease); }
+#view-overview .casc-list li:last-child { border-bottom: 0; }
+#view-overview .casc-list .nm { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); min-width: 0; }
+#view-overview .casc-list b { font-weight: 600; color: var(--ink); text-align: right; }
+#view-overview .casc-list .num { text-align: right; }
+
+/* ---------- Choice mosaic (explorer view, no paper figure) ---------- */
+#view-overview .mosaic-card { margin-top: var(--s5); }
+#view-overview .mosaic-slot > .card { margin-top: var(--s5); }
+#view-overview .mosaic-box { position: relative; border-radius: 8px; }
+#view-overview .mosaic-box:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; border-radius: 8px; }
+#view-overview .mosaic .t-unknown-flat { fill: var(--tint-unknown); }
+#view-overview .mosaic-focus { stroke: var(--focus); stroke-width: 2; pointer-events: none; }
+#view-overview .mosaic tspan.sig { fill: var(--ink-2); font-weight: 600; }
+#view-overview .mosaic .ol-cell { pointer-events: none; }
+#view-overview .fig-table .tbl-note { margin: 0; }
+/* A table twin that scrolls sideways keeps its first column (the model) in view. */
+#view-overview .tbl-wrap.scrolls table.data th:first-child,
+#view-overview .tbl-wrap.scrolls table.data td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: inset -1px 0 0 var(--line); }
+#view-overview .tbl-wrap.scrolls table.data th:first-child { z-index: 2; background: var(--surface-2); }
+#view-overview .tbl-wrap.scrolls table.data tr.strong td:first-child { background: var(--surface-2); }
+
+/* ---------- go to the evidence ---------- */
+#view-overview .evid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin-top: var(--s5); }
+#view-overview .evid a { display: grid; gap: 6px; align-content: start; padding: var(--s5) var(--s6); text-decoration: none; color: inherit; transition: transform var(--t-med) var(--ease), box-shadow var(--t-med) var(--ease), border-color var(--t-med); }
+#view-overview .evid a:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--line-2); }
+#view-overview .evid h3 { font-size: var(--fs-16); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+#view-overview .evid h3 svg { width: 16px; height: 16px; }
+#view-overview .evid p { font-size: var(--fs-13); color: var(--ink-2); }
+#view-overview .evid small { font-size: var(--fs-12); color: var(--muted); }
+#view-overview .repro { margin-top: var(--s5); display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-13); color: var(--ink-2); line-height: 1.9; }
+#view-overview .repro > svg { flex: none; width: 16px; height: 16px; margin-top: 4px; }
+#view-overview .repro code { font-size: 12.5px; background: var(--inverse); color: var(--on-inverse); padding: 4px 10px; border-radius: 7px; white-space: nowrap; }
+
+/* ---------- breakpoints ---------- */
+@media (max-width: 1080px) {
+  #view-overview .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "chart" "defn" "stats" "actions"; grid-template-rows: auto; row-gap: var(--s6); }
+  #view-overview .hero .defn, #view-overview .hero .stats-wrap, #view-overview .hero .hero-actions { margin-top: 0; }
+  #view-overview .story, #view-overview .story.flip { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+  #view-overview .story.flip .story-copy { order: 0; }
+  #view-overview .story-copy { position: static; }
+  #view-overview .evid { grid-template-columns: minmax(0, 1fr); }
+  #view-overview .hero-fig .fig-skel { min-height: 560px; }
+}
+@media (max-width: 760px) {
+  #view-overview .hero { padding-top: var(--s6); }
+  #view-overview .display { font-size: 36px; }
+  #view-overview .lede { font-size: var(--fs-15); }
+  #view-overview .eq { font-size: 19px; white-space: normal; }
+  #view-overview .where { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+  #view-overview .where dd { margin-bottom: 6px; }
+  #view-overview .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-overview .stats > div:not(:nth-child(3n+1)) { padding-left: 0; border-left: 0; }
+  #view-overview .stats > div:nth-child(2n) { padding-left: 12px; border-left: 1px solid var(--line); }
+  #view-overview .stats dd { font-size: 23px; }
+  #view-overview .fig > .mosaic-box { order: 2; }
+  /* The legend moves below the chart; the emphasis switch keeps its place above it, so the focus order (Chart/Table,
+     emphasis, then the chart) follows the visual order. */
+  #view-overview .fig > .fig-ctl { display: contents; }
+  #view-overview .fig > .fig-ctl > .legend { order: 3; flex: none; }
+  #view-overview .fig > .fig-ctl > .seg { order: 1; margin-left: 0; align-self: flex-start; }
+  #view-overview .section-h h2 { font-size: 21px; }
+  #view-overview .story h3 { font-size: 20px; }
+  #view-overview .bigstat b { font-size: 28px; }
+  #view-overview .repro { line-height: 1.75; }
+}

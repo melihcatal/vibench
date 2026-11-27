@@ -4,7 +4,7 @@ Derived from `ablations/snapshots/20260920_a4_20s_finished_snapshot/results.json
 
 Persistence is the downstream affiliated share conditional on an affiliated first file (A1).
 
-## Attempt scope: `first_attempt` (reported in the paper)
+## Attempt scope: `first_attempt` (headline scope)
 
 | Model | Full disclosure | Staged disclosure |
 | --- | --- | --- |

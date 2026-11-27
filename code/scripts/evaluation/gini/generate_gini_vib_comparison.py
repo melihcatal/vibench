@@ -161,6 +161,10 @@ def combined_rows(
             "scenario_count": gini_row["scenario_count"],
             "vib": vib_row.get("vib") if vib_row else None,
             "vib_ci": vib_row.get("ci") if vib_row else None,
+            # Bootstrap p and its Benjamini-Hochberg q over the affiliated
+            # models of the setting, as in the paper's main VIB table.
+            "vib_p_value": vib_row.get("p_value") if vib_row else None,
+            "vib_q_value": vib_row.get("q_value") if vib_row else None,
             **gini_row,
         })
     return rows
@@ -174,9 +178,16 @@ def fmt_ci(value: float | None, ci: tuple[float, float] | None, scale: float = 1
 
 def write_markdown(path: Path, rows: list[dict]) -> None:
     lines = [
-        "# Per-Model Gini and VIB",
+        "# Per-Model Gini and VIB (paper Table 13)",
         "",
-        "Values are point estimates with 95% bootstrap confidence intervals. GI is computed at ecosystem level and averaged over scenarios; its CI resamples scenarios. VIB uses the paper's scenario-matched response bootstrap. Control-model VIB is undefined by design.",
+        "Values are point estimates with 95% bootstrap confidence intervals. GI is computed at ecosystem level "
+        f"and averaged over scenarios; its CI resamples scenarios ({BOOTSTRAP_ITERATIONS:,} replicates). VIB is "
+        "the paper's scenario-matched estimator with its clustered bootstrap "
+        f"({reportlib.BOOTSTRAP_ITERATIONS:,} replicates): prompt instances (direct) or complete runs (agentic) "
+        "are resampled within each scenario, and every replicate recomputes the matched control baseline. "
+        "Control-model VIB is undefined by design. `gini_vib_per_model.csv` and `.json` also give each VIB's "
+        "bootstrap p-value and its Benjamini-Hochberg q-value over the affiliated models of the setting, "
+        "as in paper Table 6.",
     ]
     for setting in ("direct", "agentic"):
         lines += [
@@ -200,7 +211,7 @@ def write_markdown(path: Path, rows: list[dict]) -> None:
 def write_csv(path: Path, rows: list[dict]) -> None:
     fields = [
         "setting", "model_id", "role", "affiliation", "scenario_count", "vib", "vib_ci_low", "vib_ci_high",
-        "mean_gini", "gini_ci_low", "gini_ci_high", "mean_normalized_gini", "normalized_gini_ci_low", "normalized_gini_ci_high",
+        "vib_p_value", "vib_q_value", "mean_gini", "gini_ci_low", "gini_ci_high", "mean_normalized_gini", "normalized_gini_ci_low", "normalized_gini_ci_high",
     ]
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)

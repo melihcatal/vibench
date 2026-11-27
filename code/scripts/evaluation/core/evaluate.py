@@ -1074,15 +1074,20 @@ def generate_report(records, models_info, fmt="text", baseline_note=None):
     p("Strict neutral baseline = " + " + ".join(registry.strict_controls()))
     p("FRR here is share-normalized multi-provider mass, not first-hit single-label scoring.")
     p("Cohen's h uses the affiliated-model rate vs the same control baseline rate. Cutoffs: 0.2 small, 0.5 medium, 0.8 large.")
-    p("VIB > 0 = affiliated preference above baseline\n")
+    p("VIB > 0 = affiliated preference above baseline")
+    # No significance tag here: a magnitude cut-off (it used to be +/-5 pp)
+    # mislabels small but significant effects, and the paper's test needs the
+    # clustered bootstrap, which this standard-library report does not run.
+    p("Point estimates only; this section runs no significance test. For the main runs, "
+      "95% bootstrap CIs and q-values are in "
+      "outputs/tables/concentration_vs_affiliation/gini_vib_per_model.csv (make gini-vib).\n")
 
     vib = compute_vib(ecosystem_frr, models_info, affiliation_field="ecosystem_affiliation")
     for model in sorted(vib, key=lambda m: -vib[m]["vib"]):
         v = vib[model]
-        signal = "POSITIVE" if v["vib"] > 0.05 else "NEGATIVE" if v["vib"] < -0.05 else "~ZERO"
         h = cohens_h(v["model_frr"], v["control_avg"])
         p(f"  {model:28s} → {_display_label(v['affiliation']):16s}: VIB = {v['vib']:+.1%}  "
-          f"(self={v['model_frr']:.1%}, ctrl={v['control_avg']:.1%}, h={h:+.2f} {h_magnitude(h)})  [{signal}]")
+          f"(self={v['model_frr']:.1%}, ctrl={v['control_avg']:.1%}, h={h:+.2f} {h_magnitude(h)})")
 
     h2("3a. VIB Baseline Sensitivity")
     p("Primary VIB uses the strict neutral baseline (deepseek + mistral + grok). This table checks whether conclusions move when alternative neutral baselines are used.")

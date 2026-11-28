@@ -1,7 +1,7 @@
 # VIBench
 
 Replication package for *Do LLMs Favor Their Providers? Measuring Vertical
-Integration Bias in Code Generation*.
+Integration Bias in Code Generation* accepted at EACL 2027 in the Main track.
 
 **Vertical Integration Bias (VIB)** measures whether a provider-affiliated LLM
 selects its own provider's cloud services, APIs and libraries more often than
